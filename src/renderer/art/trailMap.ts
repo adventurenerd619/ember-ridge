@@ -31,6 +31,17 @@ export const SPOTS: { x: number; y: number; kind: LandmarkKind; name: string }[]
 export const SUMMIT = { x: 1170, y: 104 };
 export const TRAILHEAD = { x: 70, y: 700 };
 
+/** Painterly texture: noise multiplied in premultiplied (arithmetic k1) so soft edges get no light fringe. */
+function texF(id: string, bf: string, oct: number, seed: number, strength: number) {
+  const ch = `type="linear" slope="${(strength * 1.6).toFixed(3)}" intercept="${(1 - strength).toFixed(3)}"`;
+  return `<filter id="${id}" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="${bf}" numOctaves="${oct}" seed="${seed}" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0 0 0 0 1" result="g"/>
+    <feComponentTransfer in="g" result="t"><feFuncR ${ch}/><feFuncG ${ch}/><feFuncB ${ch}/></feComponentTransfer>
+    <feComposite in="SourceGraphic" in2="t" operator="arithmetic" k1="1" k2="0" k3="0" k4="0"/>
+  </filter>`;
+}
+
 /** Smooth path through points (Catmull-Rom as cubic Béziers). */
 function smooth(pts: { x: number; y: number }[]) {
   let d = `M${pts[0].x} ${pts[0].y}`;
@@ -98,20 +109,26 @@ export function trailMapSvg() {
     <linearGradient id="water" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fc0c4"/><stop offset="1" stop-color="#5a96a4"/></linearGradient>
     <clipPath id="pc"><polygon points="${poly}"/></clipPath>
     <filter id="sh" x="-5%" y="-5%" width="110%" height="115%"><feGaussianBlur stdDeviation="8"/></filter>
+    <filter id="hand" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="tear" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="3" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="14" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="soft" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="3"/></filter>
+    ${texF('paper', '0.03', 4, 3, 0.2)}${texF('fibre', '0.8', 2, 5, 0.14)}${texF('wash', '0.05', 3, 9, 0.38)}
   </defs>
-  <polygon points="${poly}" transform="translate(6 10)" fill="#000" opacity="0.5" filter="url(#sh)"/>
-  <polygon points="${poly}" fill="url(#parch)"/>
-  <g clip-path="url(#pc)">
+  <g filter="url(#tear)"><polygon points="${poly}" transform="translate(6 10)" fill="#000" opacity="0.5" filter="url(#sh)"/></g>
+  <g filter="url(#tear)"><g filter="url(#fibre)"><g filter="url(#paper)"><polygon points="${poly}" fill="url(#parch)"/></g></g></g>
+  <g clip-path="url(#pc)" filter="url(#hand)">
     ${stains}
     <path d="M40 520 Q300 420 560 470 T1100 420" stroke="#b08a52" stroke-width="1.5" fill="none" opacity="0.45"/>
     <path d="M60 400 Q320 300 600 350 T1180 300" stroke="#b08a52" stroke-width="1.5" fill="none" opacity="0.4"/>
     <path d="M100 250 Q360 170 640 220" stroke="#b08a52" stroke-width="1.5" fill="none" opacity="0.4"/>
-    ${mtns}
-    <path d="${stream}" stroke="${INK}" stroke-width="13" fill="none" stroke-linecap="round" opacity="0.8"/>
-    <path d="${stream}" stroke="url(#water)" stroke-width="9" fill="none" stroke-linecap="round"/>
-    <path d="${lake}" fill="url(#water)" stroke="${INK}" stroke-width="3"/>
+    <g filter="url(#wash)">${mtns}</g>
+    <path d="${stream}" stroke="${INK}" stroke-width="12" fill="none" stroke-linecap="round" opacity="0.55"/>
+    <g filter="url(#wash)"><path d="${stream}" stroke="url(#water)" stroke-width="9" fill="none" stroke-linecap="round"/></g>
+    <path d="${lake}" fill="#3a6a74" opacity="0.5" filter="url(#soft)"/>
+    <g filter="url(#wash)"><path d="${lake}" fill="url(#water)" transform="translate(0 0)"/></g>
+    <path d="${lake}" fill="none" stroke="${INK}" stroke-width="2" opacity="0.7"/>
     ${ripples}
-    ${forest}
+    <g filter="url(#wash)">${forest}</g>
     <path d="${smooth(trailPts)}" stroke="#fff4d8" stroke-width="10" fill="none" stroke-linecap="round" opacity="0.55"/>
     <path d="${smooth(trailPts)}" stroke="#9a2a18" stroke-width="4.5" fill="none" stroke-dasharray="12 9" stroke-linecap="round"/>
     ${label(1060, 620, 'Ember Lake', 28)}
@@ -120,7 +137,7 @@ export function trailMapSvg() {
     <g transform="translate(${SUMMIT.x} ${SUMMIT.y})"><path d="M0 0 V-46" stroke="${INK}" stroke-width="3"/><path d="M0 -46 L30 -38 L0 -30 Z" fill="#c8402a" stroke="${INK}" stroke-width="1.5"/><circle r="6" fill="${INK}"/></g>
     ${label(SUMMIT.x, SUMMIT.y + 34, 'Summit', 20)}
     <g transform="translate(${TRAILHEAD.x} ${TRAILHEAD.y})"><rect x="-26" y="-14" width="52" height="22" rx="3" fill="#9a6638" stroke="${INK}" stroke-width="2"/><path d="M-18 8 V28 M18 8 V28" stroke="${INK}" stroke-width="3"/></g>
-    ${label(TRAILHEAD.x + 4, TRAILHEAD.y + 50, 'Trailhead', 18)}
+    ${label(TRAILHEAD.x + 6, TRAILHEAD.y - 24, 'Trailhead', 18)}
     ${rose(1190, 420)}
     <g transform="translate(150 70)">
       <path d="M-120 -36 L120 -36 L134 0 L120 36 L-120 36 L-134 0 Z" fill="#e9d3a0" stroke="${INK}" stroke-width="2.5"/>
@@ -130,15 +147,27 @@ export function trailMapSvg() {
     </g>
     <polygon points="${poly}" fill="url(#burn)"/>
   </g>
-  <polygon points="${poly}" fill="none" stroke="#4a2808" stroke-width="3" opacity="0.8"/>
+  <g filter="url(#tear)"><polygon points="${poly}" fill="none" stroke="#3a1e06" stroke-width="5" opacity="0.6" filter="url(#soft)"/></g>
   </svg>`;
 }
 
 // ======================= landmarks (the 12 hiding spots) =======================
 
+/** A painted landmark: soft ink line, paint texture, a top-left light and a soft ground shadow. */
 const icon = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
-  <ellipse cx="60" cy="100" rx="42" ry="9" fill="#3a2410" opacity="0.25"/>
-  <g stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${body}</g></svg>`;
+  <defs>
+    <filter id="gs" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+    <filter id="lit" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3" result="b"/>
+      <feSpecularLighting in="b" surfaceScale="3" specularConstant="0.7" specularExponent="14" lighting-color="#fff4dc" result="s"><feDistantLight azimuth="235" elevation="50"/></feSpecularLighting>
+      <feComposite in="s" in2="SourceAlpha" operator="in" result="sp"/>
+      <feComposite in="SourceGraphic" in2="sp" operator="arithmetic" k2="1" k3="0.5"/>
+    </filter>
+    ${texF('pt', '0.09', 3, 21, 0.3)}
+    <linearGradient id="shade" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0.45" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#1a0e04" stop-opacity="0.35"/></linearGradient>
+  </defs>
+  <ellipse cx="60" cy="100" rx="44" ry="8" fill="#2a1806" opacity="0.45" filter="url(#gs)"/>
+  <g filter="url(#pt)"><g filter="url(#lit)"><g stroke="${INK}" stroke-opacity="0.75" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${body}</g></g></g></svg>`;
 
 export const LANDMARK_SVGS: Record<LandmarkKind, () => string> = {
   rock: () => icon(`<path d="M18 96 C14 70 30 46 56 40 C82 34 104 54 104 80 C104 92 96 98 84 98 L28 98 C22 98 19 98 18 96 Z" fill="#9a958a"/><path d="M40 52 C52 44 70 44 80 52" fill="none" stroke="#c9c4b8" stroke-width="4"/><path d="M62 70 l10 10 M48 80 l8 -6" fill="none" stroke-width="2"/>`),
@@ -158,18 +187,31 @@ export const LANDMARK_SVGS: Record<LandmarkKind, () => string> = {
 // ======================= revealed tokens =======================
 
 const token = (bg: string, ring: string, body: string, label?: string, labelFill = '#fff1d6') => `<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140" viewBox="0 0 140 140">
-  <defs><radialGradient id="g" cx="0.4" cy="0.35"><stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>
-  <circle cx="70" cy="70" r="62" fill="${bg}" stroke="#1a110a" stroke-width="5"/>
-  <circle cx="70" cy="70" r="54" fill="none" stroke="${ring}" stroke-width="3"/>
-  ${body}
-  <circle cx="70" cy="70" r="62" fill="url(#g)"/>
-  ${label ? `<text x="70" y="${label.length > 6 ? 112 : 114}" text-anchor="middle" font-family="${DISPLAY_FONT}" font-weight="700" font-size="${label.length > 6 ? 17 : 21}" letter-spacing="1" fill="${labelFill}" stroke="#1a110a" stroke-width="1">${label}</text>` : ''}</svg>`;
+  <defs>
+    <radialGradient id="g" cx="0.38" cy="0.3" r="0.75"><stop offset="0" stop-color="#ffffff" stop-opacity="0.32"/><stop offset="0.55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.35"/></radialGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset="0.3" stop-color="#d9a441"/><stop offset="0.65" stop-color="#7a5212"/><stop offset="1" stop-color="#e8bf5c"/></linearGradient>
+    <filter id="drop" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="#120804" flood-opacity="0.6"/></filter>
+    <filter id="bv" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2.5" result="b"/>
+      <feSpecularLighting in="b" surfaceScale="4" specularConstant="0.9" specularExponent="18" lighting-color="#fff6e0" result="s"><feDistantLight azimuth="235" elevation="45"/></feSpecularLighting>
+      <feComposite in="s" in2="SourceAlpha" operator="in" result="sp"/>
+      <feComposite in="SourceGraphic" in2="sp" operator="arithmetic" k2="1" k3="0.55"/>
+    </filter>
+    ${texF('tt', '0.12', 3, 33, 0.22)}
+  </defs>
+  <g filter="url(#drop)"><g filter="url(#bv)"><circle cx="70" cy="70" r="63" fill="url(#brass)"/></g></g>
+  <g filter="url(#tt)"><circle cx="70" cy="70" r="56" fill="${bg}"/></g>
+  <circle cx="70" cy="70" r="56" fill="none" stroke="#1a0e04" stroke-width="2" opacity="0.7"/>
+  <circle cx="70" cy="70" r="51" fill="none" stroke="${ring}" stroke-width="1.6" opacity="0.8"/>
+  <g filter="url(#bv)">${body}</g>
+  <circle cx="70" cy="70" r="56" fill="url(#g)"/>
+  ${label ? `<text x="70" y="${label.length > 6 ? 112 : 114}" text-anchor="middle" font-family="${DISPLAY_FONT}" font-weight="700" font-size="${label.length > 6 ? 17 : 21}" letter-spacing="1" fill="${labelFill}" stroke="#1a0e04" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">${label}</text>` : ''}</svg>`;
 
 export const TOKEN_SVGS = {
   /** the amount is drawn on top by the renderer */
   prize: () => token('#8a5a30', '#ffb347', `<circle cx="70" cy="70" r="44" fill="#a8703f"/><path d="M34 52 Q70 44 106 52 M30 70 Q70 62 110 70 M34 88 Q70 80 106 88" stroke="#6e4220" stroke-width="2" fill="none" opacity="0.6"/>`),
-  pick: () => token('#2f6b3e', '#9be38a', `<path d="M58 30 C70 26 78 34 76 46 C74 58 64 62 58 72 C54 80 42 80 42 70 C42 58 46 34 58 30 Z" fill="#f3e3c3" stroke="#1a110a" stroke-width="2.5"/><ellipse cx="66" cy="86" rx="10" ry="8" fill="#f3e3c3" stroke="#1a110a" stroke-width="2.5"/><text x="96" y="70" text-anchor="middle" font-family="${DISPLAY_FONT}" font-weight="700" font-size="34" fill="#9be38a" stroke="#1a110a" stroke-width="1.5">+1</text>`, '+1 PICK', '#d8ffcc'),
-  mult: () => token('#8a6a10', '#ffe066', `<path d="M70 18 L82 52 L118 54 L90 76 L100 110 L70 90 L40 110 L50 76 L22 54 L58 52 Z" fill="#ffd24a" stroke="#1a110a" stroke-width="3" stroke-linejoin="round"/><text x="70" y="82" text-anchor="middle" font-family="${DISPLAY_FONT}" font-weight="700" font-size="34" fill="#5a3a08">×2</text>`),
-  spray: () => token('#7a3a14', '#ffb347', `<rect x="52" y="30" width="36" height="66" rx="8" fill="#ff7a1a" stroke="#1a110a" stroke-width="3"/><rect x="58" y="20" width="24" height="12" rx="3" fill="#3a3a3a" stroke="#1a110a" stroke-width="2.5"/><path d="M82 24 L96 20" stroke="#1a110a" stroke-width="3"/><rect x="52" y="48" width="36" height="22" fill="#fff1d6" stroke="#1a110a" stroke-width="2"/><path d="M60 60 C64 52 76 52 80 60" fill="#2a1d14"/><path d="M98 16 q8 -4 14 2 M100 26 q10 0 14 6" stroke="#d8ffe8" stroke-width="3" fill="none"/>`, 'BEAR SPRAY'),
-  bear: () => token('#8a1a10', '#ff6a4a', `<path d="M40 104 C36 80 40 62 52 52 C46 44 48 34 56 34 C60 30 66 30 70 34 C74 30 80 30 84 34 C92 34 94 44 88 52 C100 62 104 80 100 104 Z" fill="#2b211c" stroke="#1a110a" stroke-width="3"/><circle cx="56" cy="40" r="6" fill="#2b211c" stroke="#1a110a" stroke-width="2"/><circle cx="84" cy="40" r="6" fill="#2b211c" stroke="#1a110a" stroke-width="2"/><ellipse cx="70" cy="58" rx="12" ry="9" fill="#a8774a"/><path d="M62 60 Q70 70 78 60 Z" fill="#c83a2a" stroke="#1a110a" stroke-width="1.5"/><path d="M64 60 l2 4 M76 60 l-2 4" stroke="#fff" stroke-width="1.5"/><circle cx="62" cy="48" r="2.5" fill="#ffd27a"/><circle cx="78" cy="48" r="2.5" fill="#ffd27a"/><path d="M38 72 l-10 -12 M102 72 l10 -12" stroke="#2b211c" stroke-width="9" stroke-linecap="round"/>`, 'BEAR!'),
+  pick: () => token('#2f6b3e', '#9be38a', `<path d="M58 30 C70 26 78 34 76 46 C74 58 64 62 58 72 C54 80 42 80 42 70 C42 58 46 34 58 30 Z" fill="#f3e3c3" stroke="#1a110a" stroke-opacity="0.8" stroke-width="1.8"/><ellipse cx="66" cy="86" rx="10" ry="8" fill="#f3e3c3" stroke="#1a110a" stroke-opacity="0.8" stroke-width="1.8"/><text x="96" y="70" text-anchor="middle" font-family="${DISPLAY_FONT}" font-weight="700" font-size="34" fill="#9be38a" stroke="#1a110a" stroke-width="1.5">+1</text>`, '+1 PICK', '#d8ffcc'),
+  mult: () => token('#8a6a10', '#ffe066', `<path d="M70 18 L82 52 L118 54 L90 76 L100 110 L70 90 L40 110 L50 76 L22 54 L58 52 Z" fill="#ffd24a" stroke="#1a110a" stroke-opacity="0.8" stroke-width="2" stroke-linejoin="round"/><text x="70" y="82" text-anchor="middle" font-family="${DISPLAY_FONT}" font-weight="700" font-size="34" fill="#5a3a08">×2</text>`),
+  spray: () => token('#7a3a14', '#ffb347', `<rect x="52" y="30" width="36" height="66" rx="8" fill="#ff7a1a" stroke="#1a110a" stroke-opacity="0.8" stroke-width="2"/><rect x="58" y="20" width="24" height="12" rx="3" fill="#3a3a3a" stroke="#1a110a" stroke-opacity="0.8" stroke-width="1.8"/><path d="M82 24 L96 20" stroke="#1a110a" stroke-opacity="0.8" stroke-width="2"/><rect x="52" y="48" width="36" height="22" fill="#fff1d6" stroke="#1a110a" stroke-width="2"/><path d="M60 60 C64 52 76 52 80 60" fill="#2a1d14"/><path d="M98 16 q8 -4 14 2 M100 26 q10 0 14 6" stroke="#d8ffe8" stroke-width="3" fill="none"/>`, 'BEAR SPRAY'),
+  bear: () => token('#8a1a10', '#ff6a4a', `<path d="M40 104 C36 80 40 62 52 52 C46 44 48 34 56 34 C60 30 66 30 70 34 C74 30 80 30 84 34 C92 34 94 44 88 52 C100 62 104 80 100 104 Z" fill="#2b211c" stroke="#1a110a" stroke-opacity="0.8" stroke-width="2"/><circle cx="56" cy="40" r="6" fill="#2b211c" stroke="#1a110a" stroke-width="2"/><circle cx="84" cy="40" r="6" fill="#2b211c" stroke="#1a110a" stroke-width="2"/><ellipse cx="70" cy="58" rx="12" ry="9" fill="#a8774a"/><path d="M62 60 Q70 70 78 60 Z" fill="#c83a2a" stroke="#1a110a" stroke-width="1.5"/><path d="M64 60 l2 4 M76 60 l-2 4" stroke="#fff" stroke-width="1.5"/><circle cx="62" cy="48" r="2.5" fill="#ffd27a"/><circle cx="78" cy="48" r="2.5" fill="#ffd27a"/><path d="M38 72 l-10 -12 M102 72 l10 -12" stroke="#2b211c" stroke-width="9" stroke-linecap="round"/>`, 'BEAR!'),
 };

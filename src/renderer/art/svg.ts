@@ -1,7 +1,7 @@
 /**
- * All Ember Ridge art as code-generated SVG: palette, the 13 symbols, the carved-wood
+ * Ember Ridge scene art as code-generated SVG: palette, the carved-wood
  * reel frame, the burned-wood logo, the campfire, particles and the ridge scenes.
- * Symbols are drawn on a 200x200 canvas; a warm rim light from the right ties them to the fire.
+ * (The reel symbols are in symbols.ts and re-exported from here.)
  */
 
 export const PAL = {
@@ -18,297 +18,10 @@ function rand(seed: number) {
   return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 }
 
-const O = PAL.ink;
-/**
- * Painted finish for every symbol, for a more realistic look than flat cartoon fills:
- * thinner, soft dark-brown outlines instead of heavy black ones, a fine paint grain,
- * so the symbols read as painted objects rather than flat stickers.
- */
-const PAINT = `
-  <filter id="paint" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
-    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="5" result="n"/>
-    <feColorMatrix in="n" type="matrix" values="0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0 0 0 0 1" result="ng"/>
-    <feComponentTransfer in="ng" result="grain"><feFuncR type="linear" slope="0.3" intercept="0.78"/><feFuncG type="linear" slope="0.3" intercept="0.78"/><feFuncB type="linear" slope="0.3" intercept="0.78"/></feComponentTransfer>
-    <feBlend in="SourceGraphic" in2="grain" mode="multiply" result="grained"/>
-    <feComposite in="grained" in2="SourceGraphic" operator="in"/>
-  </filter>`;
-/** Softer, thinner outlines (heavy black outlines are what read as "cartoon"). */
-const soften = (s: string) => s
-  .replace(/stroke="#1a110a"/g, 'stroke="#2b1a0e" stroke-opacity="0.85"')
-  .replace(/stroke-width="(\d+(?:\.\d+)?)"/g, (_, w) => `stroke-width="${Math.max(1.2, Number(w) * 0.55).toFixed(1)}"`);
-const sym = (defs: string, body: string) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><defs>${defs}${PAINT}</defs>
-    <g filter="url(#paint)">${soften(body)}</g>
-  </svg>`;
-const g = (body: string, sw = 5) => `<g stroke="${O}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round">${body}</g>`;
-/** soft glow plate behind a symbol */
-const halo = (id: string, color: string, op = 0.55, r = 92) =>
-  [`<radialGradient id="${id}"><stop offset="0" stop-color="${color}" stop-opacity="${op}"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient>`,
-    `<circle cx="100" cy="100" r="${r}" fill="url(#${id})"/>`];
-/** warm campfire rim light on the right edge of a shape */
-const rim = (d: string, w = 6, op = 0.65) => `<path d="${d}" fill="none" stroke="${PAL.amber}" stroke-width="${w}" stroke-linecap="round" opacity="${op}"/>`;
-export const DISPLAY_FONT = "'Bahnschrift Condensed', Bahnschrift, 'DIN Condensed', 'Arial Narrow', sans-serif";
-/** banner ribbon with a word (WILD, BONUS) */
-const ribbon = (word: string, fill: string, y = 158) => `
-  <path d="M22 ${y} L40 ${y - 14} L160 ${y - 14} L178 ${y} L160 ${y + 14} L40 ${y + 14} Z" fill="${fill}" stroke="${O}" stroke-width="4" stroke-linejoin="round"/>
-  <text x="100" y="${y + 9}" text-anchor="middle" font-family="${DISPLAY_FONT}" font-weight="700" font-size="28" letter-spacing="4" fill="#ffe9b0" stroke="${O}" stroke-width="1.5">${word}</text>`;
-
-// ======================= high symbols =======================
-
-export function bearSymbol() {
-  return sym(
-    `<radialGradient id="fur" cx="0.45" cy="0.4" r="0.7"><stop offset="0" stop-color="#4b3b33"/><stop offset="1" stop-color="#1c1512"/></radialGradient>
-     <radialGradient id="muz" cx="0.5" cy="0.35"><stop offset="0" stop-color="#d9ad7c"/><stop offset="1" stop-color="#a8774a"/></radialGradient>`,
-    g(`
-      <circle cx="54" cy="56" r="27" fill="#2b211c"/><circle cx="146" cy="56" r="27" fill="#2b211c"/>
-      <circle cx="54" cy="58" r="13" fill="#7a5236" stroke="none"/><circle cx="146" cy="58" r="13" fill="#7a5236" stroke="none"/>
-      <path d="M100 40 C150 40 176 74 174 112 C172 152 140 176 100 176 C60 176 28 152 26 112 C24 74 50 40 100 40 Z" fill="url(#fur)"/>
-      <ellipse cx="100" cy="134" rx="38" ry="30" fill="url(#muz)"/>
-      <path d="M85 117 Q100 108 115 117 Q109 132 100 133 Q91 132 85 117 Z" fill="#120c09"/>
-      <path d="M100 133 V142 M100 142 Q91 150 83 145 M100 142 Q109 150 117 145" fill="none" stroke-width="4"/>
-      <circle cx="72" cy="98" r="8" fill="#120c09" stroke="none"/><circle cx="128" cy="98" r="8" fill="#120c09" stroke="none"/>
-      <path d="M60 84 Q72 78 84 84 M116 84 Q128 78 140 84" fill="none" stroke-width="4"/>`) +
-    `<circle cx="75" cy="95" r="2.8" fill="#fff"/><circle cx="131" cy="95" r="2.8" fill="#fff"/>
-     <path d="M92 114 Q98 111 104 113" stroke="#6b5a50" stroke-width="3" fill="none" stroke-linecap="round"/>` +
-    rim('M150 52 C170 72 174 104 166 136', 6) + rim('M160 40 C170 46 174 56 172 64', 4),
-  );
-}
-
-export function tentSymbol() {
-  return sym(
-    `<linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f59a45"/><stop offset="1" stop-color="#b8501c"/></linearGradient>
-     <linearGradient id="tin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1b0"/><stop offset="1" stop-color="#ff9b3a"/></linearGradient>`,
-    `<ellipse cx="100" cy="170" rx="88" ry="10" fill="#000" opacity="0.35"/>
-     <path d="M36 150 L10 176 M164 150 L190 176" stroke="#e2d2ae" stroke-width="2.5"/>` +
-    g(`
-      <path d="M18 168 L100 36 L182 168 Z" fill="url(#tg)"/>
-      <path d="M100 36 L182 168 L146 168 Z" fill="#8f3c14" opacity="0.55" stroke="none"/>
-      <path d="M100 74 L70 168 L130 168 Z" fill="url(#tin)"/>
-      <path d="M100 74 L70 168 L86 168 Z" fill="#d36a2c"/><path d="M100 74 L130 168 L114 168 Z" fill="#c25a22"/>
-      <path d="M100 36 V20" fill="none"/>
-      <path d="M100 20 L128 27 L100 34 Z" fill="#3f8f5a" stroke-width="3.5"/>`) +
-    `<path d="M100 36 L18 168" stroke="#ffc98a" stroke-width="3" opacity="0.6"/>
-     <path d="M54 110 L64 120 M44 128 L56 138" stroke="#7a3412" stroke-width="2" opacity="0.5"/>` +
-    rim('M106 44 L176 158', 5, 0.55),
-  );
-}
-
-export function canoeSymbol() {
-  return sym(
-    `<linearGradient id="hull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9503a"/><stop offset="1" stop-color="#7d2416"/></linearGradient>
-     <linearGradient id="pad" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e2b06a"/><stop offset="1" stop-color="#9a6630"/></linearGradient>`,
-    `<path d="M24 168 Q50 160 76 168 T128 168 T180 168" stroke="#7fc4d8" stroke-width="4" fill="none" opacity="0.7"/>
-     <path d="M40 182 Q66 174 92 182 T144 182" stroke="#5ea7c0" stroke-width="3" fill="none" opacity="0.5"/>` +
-    g(`
-      <path d="M150 24 L60 160" fill="none" stroke-width="10"/>
-      <path d="M150 24 L60 160" fill="none" stroke="url(#pad)" stroke-width="5"/>
-      <path d="M54 150 Q42 172 52 184 Q68 186 74 164 Z" fill="url(#pad)"/>
-    `, 4) +
-    `<g transform="rotate(-14 100 112)">` +
-    g(`
-      <path d="M8 90 Q16 112 34 118 Q100 146 166 118 Q184 112 192 90 Q150 106 100 106 Q50 106 8 90 Z" fill="url(#hull)"/>
-      <path d="M8 90 Q50 106 100 106 Q150 106 192 90" fill="none" stroke="#f0cf8a" stroke-width="7"/>
-      <path d="M8 90 Q50 106 100 106 Q150 106 192 90" fill="none" stroke-width="2.5"/>
-      <path d="M70 106 L74 128 M100 107 V134 M130 106 L126 128" fill="none" stroke="#5a1a0e" stroke-width="3"/>
-    `, 4.5) + rim('M150 116 Q176 108 186 96', 5, 0.6) + `</g>`,
-  );
-}
-
-export function bootsSymbol() {
-  const boot = (fill: string) => `
-    <path d="M52 34 L104 34 L108 96 Q124 108 160 114 Q182 118 182 140 L182 150 L44 150 L44 118 Q38 74 52 34 Z" fill="${fill}"/>
-    <path d="M48 26 Q78 18 108 26 L106 40 Q78 34 50 40 Z" fill="#b5352a"/>
-    <path d="M44 150 L182 150 L184 166 L42 166 Z" fill="#2a1d14"/>
-    <path d="M56 166 V158 M76 166 V158 M96 166 V158 M116 166 V158 M136 166 V158 M156 166 V158 M172 166 V158" stroke-width="3"/>
-    <path d="M132 112 Q164 118 172 134 L182 136" fill="none" stroke-width="3.5"/>
-    <path d="M86 42 L110 50 M110 42 L86 50 M88 58 L112 66 M112 58 L88 66 M90 74 L112 82 M112 74 L90 82" fill="none" stroke="#f3e3c3" stroke-width="3"/>`;
-  return sym(
-    `<linearGradient id="lea" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a5703f"/><stop offset="1" stop-color="#5b3a20"/></linearGradient>
-     <linearGradient id="lea2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a5230"/><stop offset="1" stop-color="#3d2614"/></linearGradient>`,
-    `<ellipse cx="108" cy="172" rx="82" ry="9" fill="#000" opacity="0.35"/>
-     <g transform="translate(-24 -8) scale(0.98)">${g(boot('url(#lea2)'), 4.5)}</g>
-     <g transform="translate(8 6) scale(0.94)">${g(boot('url(#lea)'), 4.5)}</g>` +
-    rim('M122 112 Q160 116 176 130', 5, 0.6),
-  );
-}
-
-// ======================= low symbols =======================
-
-export function mugSymbol() {
-  const r = rand(4);
-  let specks = '';
-  for (let i = 0; i < 16; i++) specks += `<circle cx="${58 + r() * 74}" cy="${80 + r() * 78}" r="${1.2 + r() * 2.2}" fill="#e9f1f7" opacity="0.8"/>`;
-  return sym(
-    `<linearGradient id="enm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1f4f7a"/><stop offset="0.45" stop-color="#3f7fb4"/><stop offset="1" stop-color="#173a5c"/></linearGradient>`,
-    `<path d="M80 58 Q70 44 82 32 Q92 20 84 8 M102 58 Q92 42 104 30 Q114 18 106 6 M124 58 Q116 46 126 34" stroke="#f3eee3" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.55"/>
-     <ellipse cx="96" cy="172" rx="62" ry="8" fill="#000" opacity="0.35"/>` +
-    g(`
-      <path d="M138 86 Q176 86 174 118 Q172 148 136 146" fill="none" stroke-width="16"/>
-      <path d="M138 86 Q176 86 174 118 Q172 148 136 146" fill="none" stroke="#1f4f7a" stroke-width="7"/>
-      <path d="M52 68 L140 68 L136 158 Q136 168 124 168 L68 168 Q56 168 56 158 Z" fill="url(#enm)"/>
-      <ellipse cx="96" cy="68" rx="44" ry="10" fill="#0d2238"/>
-      <path d="M56 158 Q56 168 68 168 L124 168 Q136 168 136 158" fill="none" stroke="#0d2238" stroke-width="7"/>`) +
-    specks +
-    `<path d="M66 80 L64 150" stroke="#9fd0f5" stroke-width="6" stroke-linecap="round" opacity="0.4"/>` +
-    rim('M134 78 L130 156', 5, 0.6),
-  );
-}
-
-export function flashlightSymbol() {
-  return sym(
-    `<linearGradient id="beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff3b0" stop-opacity="0.9"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></linearGradient>
-     <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f8a5c"/><stop offset="1" stop-color="#1f4a2c"/></linearGradient>
-     <linearGradient id="head" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9e6dc"/><stop offset="1" stop-color="#8e8a7e"/></linearGradient>`,
-    `<g transform="rotate(-32 100 100)">
-      <path d="M148 84 L200 40 L200 172 L148 128 Z" fill="url(#beam)"/>` +
-    g(`
-      <rect x="20" y="88" width="98" height="36" rx="10" fill="url(#body)"/>
-      <path d="M36 88 V124 M48 88 V124 M60 88 V124" fill="none" stroke="#173a22" stroke-width="3"/>
-      <rect x="78" y="80" width="16" height="10" rx="3" fill="#ff8c2a" stroke-width="3.5"/>
-      <path d="M116 86 L150 72 L150 140 L116 126 Z" fill="url(#head)"/>
-      <ellipse cx="150" cy="106" rx="8" ry="34" fill="#fff6c8"/>`, 4.5) +
-    rim('M24 122 L114 122', 4, 0.5) + `</g>`,
-  );
-}
-
-export function compassSymbol() {
-  let ticks = '';
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2, r1 = 50, r2 = i % 4 === 0 ? 40 : 45;
-    ticks += `<line x1="${100 + Math.sin(a) * r1}" y1="${108 - Math.cos(a) * r1}" x2="${100 + Math.sin(a) * r2}" y2="${108 - Math.cos(a) * r2}" stroke="#5a4020" stroke-width="${i % 4 === 0 ? 3 : 1.6}"/>`;
-  }
-  const L = (t: string, x: number, y: number) => `<text x="${x}" y="${y}" text-anchor="middle" font-family="${DISPLAY_FONT}" font-weight="700" font-size="17" fill="#5a4020">${t}</text>`;
-  return sym(
-    `<radialGradient id="brass" cx="0.4" cy="0.35"><stop offset="0" stop-color="#f5d27a"/><stop offset="0.6" stop-color="#c8963c"/><stop offset="1" stop-color="#7a5418"/></radialGradient>
-     <radialGradient id="face" cx="0.45" cy="0.4"><stop offset="0" stop-color="#fbf3dc"/><stop offset="1" stop-color="#e0cfa3"/></radialGradient>`,
-    g(`<circle cx="100" cy="26" r="11" fill="none" stroke-width="5"/><circle cx="100" cy="26" r="11" fill="none" stroke="#c8963c" stroke-width="2.5"/>
-       <circle cx="100" cy="108" r="72" fill="url(#brass)"/>
-       <circle cx="100" cy="108" r="58" fill="url(#face)" stroke-width="4"/>`) +
-    ticks + L('N', 100, 82) + L('S', 100, 146) + L('E', 134, 114) + L('W', 66, 114) +
-    g(`<path d="M100 66 L110 108 L100 112 L90 108 Z" fill="#d23a2a" stroke-width="3"/>
-       <path d="M100 150 L110 108 L100 104 L90 108 Z" fill="#f4efe3" stroke-width="3"/>
-       <circle cx="100" cy="108" r="6" fill="#c8963c" stroke-width="3"/>`) +
-    `<path d="M62 72 Q80 56 104 56" stroke="#fff" stroke-width="4" fill="none" opacity="0.5" stroke-linecap="round"/>` +
-    rim('M156 74 Q176 108 158 146', 6, 0.6),
-  );
-}
-
-export function acornSymbol() {
-  let hatch = '';
-  for (let i = 0; i < 9; i++) hatch += `<path d="M${50 + i * 12} 72 L${42 + i * 12} 102" stroke="#4a2e14" stroke-width="2.5" opacity="0.6"/><path d="M${42 + i * 12} 72 L${52 + i * 12} 102" stroke="#4a2e14" stroke-width="2.5" opacity="0.6"/>`;
-  return sym(
-    `<linearGradient id="nut" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0a35a"/><stop offset="1" stop-color="#7a451c"/></linearGradient>
-     <linearGradient id="cap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6a3a"/><stop offset="1" stop-color="#5a3a1c"/></linearGradient>
-     <clipPath id="capc"><path d="M40 100 Q38 64 100 60 Q162 64 160 100 Z"/></clipPath>`,
-    `<ellipse cx="100" cy="182" rx="44" ry="7" fill="#000" opacity="0.35"/>` +
-    g(`<path d="M58 96 Q56 150 100 178 Q144 150 142 96 Z" fill="url(#nut)"/>
-       <path d="M100 62 Q104 40 118 30" fill="none" stroke-width="8"/>
-       <path d="M100 62 Q104 40 118 30" fill="none" stroke="#7a4a20" stroke-width="3.5"/>
-       <path d="M40 100 Q38 64 100 60 Q162 64 160 100 Z" fill="url(#cap)"/>`) +
-    `<g clip-path="url(#capc)">${hatch}</g>
-     <path d="M72 112 Q70 146 94 164" stroke="#fff2d0" stroke-width="6" fill="none" opacity="0.45" stroke-linecap="round"/>` +
-    rim('M140 106 Q140 144 108 170', 6, 0.6),
-  );
-}
-
-export function pineconeSymbol() {
-  let scales = '';
-  const rows = 8;
-  for (let i = 0; i < rows; i++) {
-    const y = 58 + i * 15;
-    const half = Math.sin(((i + 0.8) / (rows + 0.6)) * Math.PI) * 46;
-    const n = Math.max(2, Math.round(half / 13));
-    for (let k = 0; k < n * 2; k++) {
-      const x = 100 - half + (k + 0.5) * ((half * 2) / (n * 2)) + (i % 2 ? 5 : -5);
-      scales += `<path d="M${x - 11} ${y} Q${x} ${y + 20} ${x + 11} ${y} Q${x} ${y + 6} ${x - 11} ${y} Z" fill="#9a6232" stroke="${O}" stroke-width="2.5" stroke-linejoin="round"/>`;
-    }
-  }
-  return sym(
-    `<radialGradient id="pc" cx="0.4" cy="0.35"><stop offset="0" stop-color="#8a5a30"/><stop offset="1" stop-color="#3e2410"/></radialGradient>`,
-    `<path d="M70 44 L36 20 M76 40 L52 12 M126 42 L160 18 M122 38 L146 10 M100 38 L100 8" stroke="#2f6b3e" stroke-width="5" stroke-linecap="round"/>
-     <path d="M70 44 L36 20 M76 40 L52 12 M126 42 L160 18 M122 38 L146 10 M100 38 L100 8" stroke="#5fae6c" stroke-width="2" stroke-linecap="round"/>
-     <ellipse cx="100" cy="186" rx="40" ry="6" fill="#000" opacity="0.35"/>` +
-    g(`<path d="M100 40 C146 50 152 112 128 158 C116 178 84 178 72 158 C48 112 54 50 100 40 Z" fill="url(#pc)"/>`) +
-    scales +
-    rim('M136 70 C150 104 144 140 124 164', 6, 0.6),
-  );
-}
-
-// ======================= specials =======================
-
-export function wildSymbol() {
-  const [hd, hc] = halo('wh', PAL.amber, 0.6, 96);
-  return sym(
-    `${hd}<linearGradient id="felt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9a46a"/><stop offset="1" stop-color="#7d5c30"/></linearGradient>
-     <linearGradient id="brim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b48e55"/><stop offset="1" stop-color="#6e4f26"/></linearGradient>`,
-    hc +
-    g(`<ellipse cx="100" cy="112" rx="92" ry="26" fill="url(#brim)"/>
-       <path d="M52 112 Q50 70 66 48 L84 30 Q100 22 116 30 L134 48 Q150 70 148 112 Z" fill="url(#felt)"/>
-       <path d="M100 26 L100 58 M84 32 L92 60 M116 32 L108 60" fill="none" stroke="#5a3e1a" stroke-width="3.5"/>
-       <path d="M52 96 Q100 106 148 96 L148 112 Q100 122 52 112 Z" fill="#4a3018"/>`) +
-    `<path d="M88 100 L100 84 L112 100 Z" fill="#e8c25a" stroke="${O}" stroke-width="2.5"/>
-     <path d="M62 54 Q70 40 86 32" stroke="#f3dca8" stroke-width="5" fill="none" opacity="0.5" stroke-linecap="round"/>` +
-    rim('M140 56 Q152 80 148 104', 5, 0.6) +
-    ribbon('WILD', '#2f6b3e', 160),
-  );
-}
-
-export function moonSymbol() {
-  const [hd, hc] = halo('mh', '#fff1c4', 0.7, 98);
-  const r = rand(11);
-  let stars = '';
-  for (let i = 0; i < 7; i++) stars += `<circle cx="${14 + r() * 172}" cy="${10 + r() * 70}" r="${1 + r() * 1.8}" fill="#fff8e0" opacity="${0.5 + r() * 0.5}"/>`;
-  return sym(
-    `${hd}<radialGradient id="md" cx="0.42" cy="0.38"><stop offset="0" stop-color="#fffdf0"/><stop offset="0.7" stop-color="#f1e6bf"/><stop offset="1" stop-color="#d6c48e"/></radialGradient>`,
-    hc + stars +
-    `<circle cx="100" cy="94" r="66" fill="url(#md)" stroke="#8a7a4a" stroke-width="3"/>
-     <circle cx="78" cy="78" r="13" fill="#d9cb98" opacity="0.7"/><circle cx="122" cy="104" r="17" fill="#d9cb98" opacity="0.6"/>
-     <circle cx="92" cy="122" r="8" fill="#d9cb98" opacity="0.7"/><circle cx="124" cy="68" r="7" fill="#d9cb98" opacity="0.6"/>
-     <path d="M18 196 L46 120 L74 196 Z M60 196 L92 104 L124 196 Z M112 196 L146 128 L182 196 Z" fill="#0f1f1a" stroke="#06100c" stroke-width="3" stroke-linejoin="round"/>
-     <path d="M46 120 L46 196 M92 104 L92 196 M146 128 L146 196" stroke="#1d3a2c" stroke-width="2" opacity="0.8"/>`,
-  );
-}
-
-export function mapSymbol() {
-  return sym(
-    `<linearGradient id="parch" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4e2b2"/><stop offset="1" stop-color="#c9a466"/></linearGradient>`,
-    `<g transform="rotate(-6 100 96)">` +
-    g(`<path d="M22 28 L56 22 L70 30 L104 20 L132 28 L176 22 L172 58 L180 88 L170 122 L176 146 L136 152 L112 144 L80 154 L48 146 L20 152 L26 116 L18 86 L28 58 Z" fill="url(#parch)" stroke="#6e4418" stroke-width="5"/>`) +
-    `<path d="M40 112 Q60 96 80 108 T120 100 T164 110 M38 70 Q62 58 86 68 T136 62" stroke="#a88352" stroke-width="2" fill="none" opacity="0.7"/>
-     <path d="M52 96 L70 62 L88 96 Z M80 96 L102 52 L124 96 Z" fill="#7f9a6a" stroke="#4a3418" stroke-width="2.5" stroke-linejoin="round"/>
-     <path d="M96 60 L102 52 L108 60 Z" fill="#fff"/>
-     <path d="M36 134 Q60 118 84 124 Q112 132 128 112 Q142 94 150 76" stroke="#9a2a18" stroke-width="4" fill="none" stroke-dasharray="7 6" stroke-linecap="round"/>
-     <path d="M142 66 L160 84 M160 66 L142 84" stroke="#c8241a" stroke-width="6" stroke-linecap="round"/>
-     <circle cx="44" cy="46" r="10" fill="none" stroke="#6e4418" stroke-width="2"/><path d="M44 34 L44 58 M32 46 L56 46" stroke="#6e4418" stroke-width="2"/>
-     </g>` +
-    ribbon('BONUS', '#8a2a1a', 166),
-  );
-}
-
-/** Ember Coin face; the value / jackpot label is drawn on top as text by the renderer. */
-export function coinSymbol() {
-  const [hd, hc] = halo('ch', PAL.ember, 0.75, 98);
-  let notches = '';
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2;
-    notches += `<line x1="${100 + Math.cos(a) * 66}" y1="${100 + Math.sin(a) * 66}" x2="${100 + Math.cos(a) * 74}" y2="${100 + Math.sin(a) * 74}" stroke="#7a2e08" stroke-width="3"/>`;
-  }
-  return sym(
-    `${hd}<radialGradient id="cf" cx="0.4" cy="0.35"><stop offset="0" stop-color="#ffe6a0"/><stop offset="0.55" stop-color="#ffa53a"/><stop offset="1" stop-color="#b8420e"/></radialGradient>
-     <radialGradient id="ci" cx="0.5" cy="0.4"><stop offset="0" stop-color="#ffcf6e"/><stop offset="1" stop-color="#d9661c"/></radialGradient>`,
-    hc +
-    `<circle cx="100" cy="100" r="76" fill="url(#cf)" stroke="${O}" stroke-width="5"/>` + notches +
-    `<circle cx="100" cy="100" r="60" fill="url(#ci)" stroke="#8a3208" stroke-width="3"/>
-     <path d="M100 46 C110 56 112 62 106 70 C114 68 116 60 114 54 C122 62 122 74 112 80 C104 84 96 84 88 80 C80 74 82 64 88 58 C88 64 92 68 96 68 C92 60 94 52 100 46 Z" fill="#fff1c0" stroke="#8a3208" stroke-width="2.5" stroke-linejoin="round"/>
-     <path d="M58 78 Q70 52 100 46" stroke="#fff6d8" stroke-width="5" fill="none" opacity="0.55" stroke-linecap="round"/>`,
-  );
-}
-
-export const SYMBOL_SVGS = [
-  bearSymbol, tentSymbol, canoeSymbol, bootsSymbol,
-  mugSymbol, flashlightSymbol, compassSymbol, acornSymbol, pineconeSymbol,
-  wildSymbol, moonSymbol, mapSymbol, coinSymbol,
-];
+// The 13 reel symbols live in symbols.ts (realistic icons); the display font in fonts.ts.
+export * from './symbols';
+export { DISPLAY_FONT } from './fonts';
+import { DISPLAY_FONT } from './fonts';
 
 // ======================= wood =======================
 
@@ -508,65 +221,138 @@ function treeLine(y: number, x0: number, x1: number, minH: number, maxH: number,
   return out;
 }
 
-/** The ridge campsite at dusk (night = the starry free-spins sky, used from Phase 4). */
+/**
+ * The ridge campsite at dusk (night = the starry free-spins sky), painted realistically:
+ * noise-generated clouds lit from below, craggy mountains fading into atmospheric haze, a lake
+ * mirroring them with rippled water, needled pine silhouettes, a grassy ridge, glass string-light
+ * bulbs, a soft vignette and film grain. Every element stays where the layout expects it.
+ */
 export function sceneSvg(night = false) {
   const W = 1920, H = 1080;
   const r = rand(night ? 99 : 7);
+  // stars: many faint ones, a few bright ones with a glow
   let stars = '';
-  const nStars = night ? 260 : 60;
+  const nStars = night ? 420 : 70;
   for (let i = 0; i < nStars; i++) {
-    const y = r() * (night ? 560 : 320);
-    stars += `<circle cx="${(r() * W).toFixed(0)}" cy="${y.toFixed(0)}" r="${(0.6 + r() * (night ? 1.8 : 1.2)).toFixed(1)}" fill="#fff6e0" opacity="${((night ? 0.4 : 0.15) + r() * 0.5 * (1 - y / 600)).toFixed(2)}"/>`;
+    const y = r() * (night ? 580 : 330), x = r() * W, big = r() < (night ? 0.06 : 0.03);
+    const op = ((night ? 0.35 : 0.12) + r() * 0.55 * (1 - y / 620)).toFixed(2);
+    stars += big
+      ? `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="5" fill="#fff6e0" opacity="${(Number(op) * 0.35).toFixed(2)}" filter="url(#sBlur)"/><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="1.6" fill="#fffaf0" opacity="${op}"/>`
+      : `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(0.4 + r() * (night ? 1.1 : 0.8)).toFixed(1)}" fill="#fff6e0" opacity="${op}"/>`;
   }
   const sky = night
-    ? `<stop offset="0" stop-color="#03060f"/><stop offset="0.35" stop-color="#081430"/><stop offset="0.75" stop-color="#11284a"/><stop offset="1" stop-color="#1b3a5a"/>`
-    : `<stop offset="0" stop-color="#141a35"/><stop offset="0.3" stop-color="#2d2b52"/><stop offset="0.58" stop-color="#6e3f62"/><stop offset="0.8" stop-color="#d4704a"/><stop offset="0.93" stop-color="#f2a85a"/>`;
+    ? `<stop offset="0" stop-color="#02040b"/><stop offset="0.35" stop-color="#071230"/><stop offset="0.72" stop-color="#10284a"/><stop offset="1" stop-color="#1d4062"/>`
+    : `<stop offset="0" stop-color="#10152e"/><stop offset="0.28" stop-color="#2a2850"/><stop offset="0.55" stop-color="#6a3c60"/><stop offset="0.78" stop-color="#d06a48"/><stop offset="0.92" stop-color="#f4aa5c"/>`;
   const lake = night
-    ? `<stop offset="0" stop-color="#1b3a5a"/><stop offset="0.5" stop-color="#0c1c34"/><stop offset="1" stop-color="#050a16"/>`
-    : `<stop offset="0" stop-color="#e48a52"/><stop offset="0.25" stop-color="#8a4a5e"/><stop offset="0.7" stop-color="#2d2b52"/><stop offset="1" stop-color="#141a35"/>`;
+    ? `<stop offset="0" stop-color="#1d4062"/><stop offset="0.45" stop-color="#0c1c34"/><stop offset="1" stop-color="#040812"/>`
+    : `<stop offset="0" stop-color="#e88c54"/><stop offset="0.22" stop-color="#8a4a5e"/><stop offset="0.65" stop-color="#2a2850"/><stop offset="1" stop-color="#10152e"/>`;
   let shimmer = '';
-  for (let i = 0; i < 26; i++) {
-    const y = 600 + r() * 150, x = 300 + r() * 1300, w = 30 + r() * 140;
-    shimmer += `<rect x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="${w.toFixed(0)}" height="2" rx="1" fill="${night ? '#cfe2ff' : '#ffd2a0'}" opacity="${(0.12 + r() * 0.25).toFixed(2)}"/>`;
+  for (let i = 0; i < 34; i++) {
+    const y = 600 + r() * 160, x = 260 + r() * 1400, w = 20 + r() * 160;
+    shimmer += `<rect x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="${w.toFixed(0)}" height="${(1 + r() * 1.5).toFixed(1)}" rx="1" fill="${night ? '#cfe2ff' : '#ffd2a0'}" opacity="${(0.08 + r() * 0.22).toFixed(2)}"/>`;
   }
   let wires = '', bulbs = '';
-  for (const [x1, y1, x2, y2, sag] of STRANDS) wires += `<path d="M${x1} ${y1} Q${(x1 + x2) / 2} ${(y1 + y2) / 2 + sag * 2} ${x2} ${y2}" stroke="#120c08" stroke-width="2.5" fill="none"/>`;
-  for (const b of BULBS) bulbs += `<circle cx="${b.x.toFixed(1)}" cy="${(b.y + 6).toFixed(1)}" r="5.5" fill="#ffd98a" stroke="#3a2a10" stroke-width="1.5"/><rect x="${(b.x - 2.5).toFixed(1)}" y="${(b.y - 1).toFixed(1)}" width="5" height="5" fill="#2a2420"/>`;
-  const far = night ? '#0f1d33' : '#3e3a64';
-  const mid = night ? '#0b1626' : '#2b2a4c';
-  const shore = night ? '#07101c' : '#1d2436';
-  const ridge = night ? '#050c0c' : '#0e1a16';
-  const ridgeL = night ? '#081412' : '#15261f';
-  const trees = night ? '#030807' : '#08120e';
+  for (const [x1, y1, x2, y2, sag] of STRANDS) wires += `<path d="M${x1} ${y1} Q${(x1 + x2) / 2} ${(y1 + y2) / 2 + sag * 2} ${x2} ${y2}" stroke="#0e0906" stroke-width="2.2" fill="none"/>`;
+  for (const b of BULBS) {
+    bulbs += `<circle cx="${b.x.toFixed(1)}" cy="${(b.y + 7).toFixed(1)}" r="16" fill="#ffc870" opacity="0.28" filter="url(#sBlur)"/>
+      <rect x="${(b.x - 2.6).toFixed(1)}" y="${(b.y - 1).toFixed(1)}" width="5.2" height="5" rx="1" fill="#3a3430"/>
+      <ellipse cx="${b.x.toFixed(1)}" cy="${(b.y + 8).toFixed(1)}" rx="4.6" ry="6" fill="url(#bulb)"/>`;
+  }
+  const farD = 'M0 560 L120 470 L210 500 L330 400 L450 470 L560 430 L690 360 L800 450 L930 410 L1060 470 L1180 380 L1300 440 L1420 400 L1560 470 L1680 420 L1800 470 L1920 440 L1920 600 L0 600 Z';
+  const midD = 'M0 590 L160 520 L300 560 L440 500 L600 560 L760 520 L900 570 L1060 520 L1220 570 L1380 510 L1540 560 L1700 520 L1920 560 L1920 610 L0 610 Z';
+  const ridgeD = 'M0 640 Q180 620 340 690 Q520 770 760 800 Q960 820 1160 800 Q1400 770 1580 700 Q1760 630 1920 650 L1920 1080 L0 1080 Z';
+  const far = night ? '#13233c' : '#4a4070';
+  const mid = night ? '#0b1828' : '#2e2c52';
+  const horizon = night ? '#1d4062' : '#e0805a';
+  const shore = night ? '#07101c' : '#1a2034';
+  const trees = night ? '#030807' : '#07100c';
+  const ridgeL = night ? '#0a1814' : '#17291f';
+  const ridgeD2 = night ? '#040a08' : '#0b1511';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">${sky}</linearGradient>
     <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1">${lake}</linearGradient>
-    <radialGradient id="sun" cx="0.5" cy="0.5"><stop offset="0" stop-color="${night ? '#6ea0d0' : '#ffc070'}" stop-opacity="${night ? 0.18 : 0.75}"/><stop offset="1" stop-color="${night ? '#6ea0d0' : '#ff8040'}" stop-opacity="0"/></radialGradient>
-    <linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ridgeL}"/><stop offset="1" stop-color="${ridge}"/></linearGradient>
-    <radialGradient id="fireLight" cx="0.5" cy="0.5"><stop offset="0" stop-color="#ff8a3a" stop-opacity="0.35"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="sun" cx="0.5" cy="0.5"><stop offset="0" stop-color="${night ? '#6ea0d0' : '#ffc070'}" stop-opacity="${night ? 0.16 : 0.8}"/><stop offset="1" stop-color="${night ? '#6ea0d0' : '#ff8040'}" stop-opacity="0"/></radialGradient>
+    <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1"><stop offset="0.35" stop-color="${horizon}" stop-opacity="0"/><stop offset="1" stop-color="${horizon}" stop-opacity="${night ? 0.45 : 0.6}"/></linearGradient>
+    <linearGradient id="hazeMid" x1="0" y1="0" x2="0" y2="1"><stop offset="0.3" stop-color="${horizon}" stop-opacity="0"/><stop offset="1" stop-color="${horizon}" stop-opacity="${night ? 0.3 : 0.4}"/></linearGradient>
+    <linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${ridgeL}"/><stop offset="0.5" stop-color="${ridgeD2}"/><stop offset="1" stop-color="#050807"/></linearGradient>
+    <linearGradient id="cloudTint" x1="0" y1="0" x2="0" y2="1">${night
+      ? '<stop offset="0" stop-color="#1a2a4a"/><stop offset="1" stop-color="#2a4a6e"/>'
+      : '<stop offset="0" stop-color="#3a2c58"/><stop offset="0.6" stop-color="#9a5070"/><stop offset="1" stop-color="#ffa868"/>'}</linearGradient>
+    <radialGradient id="fireLight" cx="0.5" cy="0.5"><stop offset="0" stop-color="#ff8a3a" stop-opacity="0.38"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="bulb" cx="0.4" cy="0.35"><stop offset="0" stop-color="#fffbe8"/><stop offset="0.5" stop-color="#ffd27a"/><stop offset="1" stop-color="#c8781e"/></radialGradient>
+    <radialGradient id="vig" cx="0.5" cy="0.48" r="0.75"><stop offset="0.6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.55"/></radialGradient>
+    <filter id="sBlur" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="4"/></filter>
+    <filter id="mwBlur" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="40"/></filter>
+    <filter id="reflBlur" x="0" y="-5%" width="100%" height="110%"><feGaussianBlur stdDeviation="2 5"/></filter>
+    <!-- clouds: stretched fractal noise turned into a soft mask -->
+    <filter id="cloudNoise" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.0018 0.007" numOctaves="5" seed="${night ? 23 : 8}"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  ${night ? '2.2 0 0 0 -1.15' : '2.6 0 0 0 -1.2'}"/>
+    </filter>
+    <mask id="cloudMask" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">
+      <rect x="0" y="30" width="${W}" height="${night ? 380 : 470}" filter="url(#cloudNoise)"/>
+    </mask>
+    <!-- craggy ridgelines -->
+    <filter id="crag" x="-2%" y="-10%" width="104%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.02" numOctaves="4" seed="31" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="34" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="3" seed="33" result="t"/>
+      <feColorMatrix in="t" type="matrix" values="0.3 0.3 0.3 0 0.55  0.3 0.3 0.3 0 0.55  0.3 0.3 0.3 0 0.55  0 0 0 0 1" result="tg"/>
+      <feComposite in="d" in2="tg" operator="arithmetic" k1="1" k2="0" k3="0" k4="0"/>
+    </filter>
+    <!-- needled pine edges -->
+    <filter id="needles" x="-5%" y="-3%" width="110%" height="106%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="3" seed="41" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <!-- grass on the ridge -->
+    <filter id="grass" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.25 0.04" numOctaves="3" seed="51" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0.3 0.3 0.3 0 0.6  0.3 0.3 0.3 0 0.62  0.3 0.3 0.3 0 0.58  0 0 0 0 1" result="g"/>
+      <feComposite in="SourceGraphic" in2="g" operator="arithmetic" k1="1" k2="0" k3="0" k4="0"/>
+    </filter>
+    <!-- water: long horizontal streaks -->
+    <filter id="water" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.0025 0.14" numOctaves="3" seed="61"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 ${night ? '0.8 0 0 0 0 0.88 0 0 0 0 1' : '1 0 0 0 0 0.85 0 0 0 0 0.65'}  2.4 0 0 0 -1.45"/>
+    </filter>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="71"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.06"/>
+    </filter>
+    <clipPath id="lakeClip"><rect x="0" y="588" width="${W}" height="260"/></clipPath>
   </defs>
   <rect width="${W}" height="${H}" fill="url(#sky)"/>
   ${stars}
-  ${night ? '<path d="M-100 420 Q500 160 1100 120 T2100 -40" stroke="#c8d8ff" stroke-width="160" fill="none" opacity="0.05"/><path d="M-100 420 Q500 160 1100 120 T2100 -40" stroke="#e0e8ff" stroke-width="60" fill="none" opacity="0.05"/>' : ''}
-  <ellipse cx="1250" cy="560" rx="620" ry="260" fill="url(#sun)"/>
-  <path d="M0 560 L120 470 L210 500 L330 400 L450 470 L560 430 L690 360 L800 450 L930 410 L1060 470 L1180 380 L1300 440 L1420 400 L1560 470 L1680 420 L1800 470 L1920 440 L1920 600 L0 600 Z" fill="${far}"/>
-  <path d="M0 590 L160 520 L300 560 L440 500 L600 560 L760 520 L900 570 L1060 520 L1220 570 L1380 510 L1540 560 L1700 520 L1920 560 L1920 610 L0 610 Z" fill="${mid}"/>
+  ${night ? `<path d="M-100 440 Q500 170 1100 120 T2100 -40" stroke="#c8d8ff" stroke-width="260" fill="none" opacity="0.035" filter="url(#mwBlur)"/>
+  <path d="M-100 440 Q500 170 1100 120 T2100 -40" stroke="#e8eeff" stroke-width="90" fill="none" opacity="0.045" filter="url(#mwBlur)"/>` : ''}'}
+  <rect x="0" y="0" width="${W}" height="${H}" fill="url(#cloudTint)" mask="url(#cloudMask)" opacity="${night ? 0.35 : 0.85}"/>
+  <ellipse cx="1250" cy="560" rx="640" ry="270" fill="url(#sun)"/>
+  <g filter="url(#crag)"><path d="${farD}" fill="${far}"/><path d="${farD}" fill="url(#haze)"/></g>
+  <g filter="url(#crag)"><path d="${midD}" fill="${mid}"/><path d="${midD}" fill="url(#hazeMid)"/></g>
   <rect x="0" y="588" width="${W}" height="260" fill="url(#lake)"/>
+  <g clip-path="url(#lakeClip)" opacity="${night ? 0.35 : 0.42}" filter="url(#reflBlur)">
+    <g transform="translate(0 1188) scale(1 -1)"><path d="${farD}" fill="${far}"/><path d="${midD}" fill="${mid}"/></g>
+  </g>
+  <rect x="0" y="588" width="${W}" height="260" filter="url(#water)" opacity="0.5"/>
   ${shimmer}
-  ${night ? '' : '<ellipse cx="1250" cy="640" rx="260" ry="40" fill="#ffb070" opacity="0.18"/>'}
-  ${treeLine(596, -20, W + 20, 24, 46, shore, 3, 18)}
-  <path d="M0 640 Q180 620 340 690 Q520 770 760 800 Q960 820 1160 800 Q1400 770 1580 700 Q1760 630 1920 650 L1920 1080 L0 1080 Z" fill="url(#rg)"/>
-  <path d="M0 640 Q180 620 340 690 Q520 770 760 800 Q960 820 1160 800 Q1400 770 1580 700 Q1760 630 1920 650" stroke="${night ? '#1b3040' : '#4a3a3a'}" stroke-width="3" fill="none" opacity="0.6"/>
-  <ellipse cx="200" cy="760" rx="420" ry="200" fill="url(#fireLight)"/>
-  <path d="M296 706 L362 624 L428 706 Z" fill="${night ? '#1a120c' : '#3a2416'}" stroke="#0a0604" stroke-width="3"/>
+  ${night ? '' : '<ellipse cx="1250" cy="640" rx="280" ry="42" fill="#ffb070" opacity="0.22" filter="url(#sBlur)"/>'}
+  <g filter="url(#needles)">${treeLine(596, -20, W + 20, 24, 46, shore, 3, 18)}</g>
+  <g filter="url(#grass)"><path d="${ridgeD}" fill="url(#rg)"/></g>
+  <ellipse cx="1600" cy="790" rx="460" ry="210" fill="url(#fireLight)"/>
+  <path d="M296 706 L362 624 L428 706 Z" fill="${night ? '#1a120c' : '#3a2416'}"/>
   <path d="M362 624 L428 706 L400 706 Z" fill="#000" opacity="0.3"/>
   <path d="M362 654 L350 706 L374 706 Z" fill="#ffb060" opacity="${night ? 0.5 : 0.35}"/>
-  ${treeLine(700, 1500, 1920, 120, 220, trees, 41, 46)}
-  ${treeLine(720, -40, 300, 120, 240, trees, 43, 46)}
-  ${pine(70, 1100, 1000, 300, trees, 5)}${pine(230, 1100, 820, 240, trees, 6)}
-  ${pine(1850, 1100, 1000, 300, trees, 8)}${pine(1690, 1100, 800, 230, trees, 9)}
+  <g filter="url(#needles)">
+    ${treeLine(700, 1500, 1920, 120, 220, trees, 41, 46)}
+    ${treeLine(720, -40, 300, 120, 240, trees, 43, 46)}
+    ${pine(70, 1100, 1000, 300, trees, 5)}${pine(230, 1100, 820, 240, trees, 6)}
+    ${pine(1850, 1100, 1000, 300, trees, 8)}${pine(1690, 1100, 800, 230, trees, 9)}
+  </g>
   ${wires}${bulbs}
+  <rect width="${W}" height="${H}" fill="url(#vig)"/>
+  <rect width="${W}" height="${H}" filter="url(#grain)"/>
   </svg>`;
 }
 
