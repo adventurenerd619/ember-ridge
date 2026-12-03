@@ -1,6 +1,6 @@
 {
   "name": "ember-ridge",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Ember Ridge - a play-money campsite slot machine",
   "main": "app/main.js",
   "scripts": {
@@ -14,17 +14,90 @@
     "typecheck": "tsc -p .",
     "test": "tsx --test tests/*.test.ts",
     "sim": "tsx scripts/simulate.ts",
-    "strips": "tsx scripts/strips.ts"
+    "strips": "tsx scripts/strips.ts",
+    "icon": "node scripts/make-icon.mjs",
+    "dist": "node scripts/make-icon.mjs && node scripts/build.mjs --prod && node scripts/signing-check.mjs && electron-builder --win nsis portable",
+    "dist:linux": "node scripts/make-icon.mjs && node scripts/build.mjs --prod && electron-builder --linux && node scripts/steamos-package.mjs",
+    "android:sync": "node scripts/build.mjs --prod && cap sync android",
+    "android:build": "node scripts/build.mjs --prod && cap sync android && node scripts/android-build.mjs",
+    "android:bundle": "node scripts/build.mjs --prod && cap sync android && node scripts/android-build.mjs --bundle",
+    "steam-art": "electron scripts/steam-art.cjs"
   },
   "author": "Ember Ridge",
   "license": "UNLICENSED",
   "type": "commonjs",
   "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
     "@types/node": "^26.6.6",
-    "electron": "^45.4.1",
+    "electron": "45.5.0",
+    "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
     "pixi.js": "^8.23.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
+  },
+  "build": {
+    "appId": "com.emberridge.slots",
+    "productName": "Ember Ridge",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "app/**/*",
+      "package.json",
+      "!app/**/*.map",
+      "!app/cluster/**",
+      "!**/node_modules/@capacitor/**"
+    ],
+    "extraMetadata": {
+      "main": "app/main.js"
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "artifactName": "Ember Ridge Setup ${version}.${ext}",
+      "allowToChangeInstallationDirectory": true
+    },
+    "portable": {
+      "artifactName": "Ember Ridge Portable ${version}.${ext}"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "tar.gz",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Game",
+      "icon": "build/icon.png",
+      "executableName": "ember-ridge",
+      "artifactName": "Ember Ridge-${version}-linux-${arch}.${ext}",
+      "synopsis": "A play-money campsite slot machine",
+      "description": "Ember Ridge - a play-money campsite slot machine. Free fictional credits only.",
+      "extraFiles": [
+        {
+          "from": "steamos",
+          "to": ".",
+          "filter": [
+            "**/*"
+          ]
+        }
+      ]
+    }
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/preferences": "^8.0.1"
   }
 }

@@ -21,6 +21,7 @@ import { Paytable } from './ui/paytable';
 import { Audio } from './audio';
 import { loadSave, writeSave, loadStatus, type SaveData } from './save';
 import * as platform from './platform';
+import { GamepadInput, PAD } from './gamepad';
 import { playSpin, STRIPS, FS_STRIPS, countCoins, anticipation, type SpinResult, type ForceOptions } from '../engine/game';
 import { makeGameRng } from '../engine/rng';
 import { BET_CREDITS, DENOMINATIONS, STARTING_BALANCE, SYM, SYMBOL_NAMES, WIN_TIERS, REELS, HOLD_SPIN, JACKPOTS, JACKPOT_TIERS, FREE_SPINS, type JackpotTier } from '../config/math';
@@ -66,6 +67,7 @@ class Game {
   pressWaiter: (() => void) | null = null;
   /** the player pressed SPIN during a feature: play the rest faster */
   hurry = false;
+  pad!: GamepadInput;
   /** win counted on screen so far this spin (lines, then each feature) */
   winShown = 0;
   trail!: TrailMapView;
@@ -111,7 +113,15 @@ class Game {
     this.setMessage('Welcome to Ember Ridge. Press SPIN or Space to play.');
 
     this.app.ticker.add((t) => this.tick(t.deltaMS));
-    platform.onPauseResume(() => writeSave(this.save, true), () => {});
+    platform.onPauseResume(
+      () => { writeSave(this.save, true); if (platform.isNative) void this.audio.ctx.suspend(); },
+      () => { if (platform.isNative && this.audioStarted) this.audio.resume(); },
+    );
+    // controllers (Steam Deck, Xbox / PlayStation pads, Android controllers) and the Android back button
+    this.pad = new GamepadInput((b) => this.onPad(b), () => this.toast('Controller connected. A: spin / pick / OK · B: back · X: autoplay · Y: rules · D-pad: bet · LB/RB: credit value · LT: credits/$ · RT: turbo · View: sound', 7000));
+    this.app.ticker.add(() => this.pad.poll(performance.now()));
+    platform.onBackButton(() => this.onBack());
+    if (!platform.canToggleFullscreen()) this.hud.btnFull.style.display = 'none';
     window.addEventListener('beforeunload', () => writeSave(this.save, true));
     document.body.dataset.platform = platform.platformName;
 
@@ -301,6 +311,67 @@ class Game {
   fmtStart() { return fmt(STARTING_BALANCE) + (money.mode === 'credits' ? ' credits' : ''); }
   anyModalOpen() { return this.paytable.modal.isOpen() || this.hud.confirm.isOpen(); }
   closeMenus() { this.hud.autoMenu.classList.remove('open'); this.hud.denomMenu.classList.remove('open'); }
+
+  // ======================= controller & back button =======================
+
+  /** One controller button press (standard layout, see gamepad.ts). */
+  onPad(b: number) {
+    const hd = this.hud;
+    const rules = this.paytable.modal.isOpen();
+    if (hd.confirm.isOpen()) {
+      if (b === PAD.A) hd.confirmYes.click();
+      else if (b === PAD.B) hd.confirm.close();
+      return;
+    }
+    if (rules) {
+      // in the rules: tabs with left/right or the bumpers, scroll with up/down, close with B / Y / Start
+      const n = this.paytable.pageCount;
+      if (b === PAD.LEFT || b === PAD.LB) { this.audio.click(); this.paytable.show((this.paytable.page + n - 1) % n); }
+      else if (b === PAD.RIGHT || b === PAD.RB) { this.audio.click(); this.paytable.show((this.paytable.page + 1) % n); }
+      else if (b === PAD.UP || b === PAD.DOWN) this.paytable.modal.modal.scrollBy({ top: b === PAD.UP ? -240 : 240, behavior: 'smooth' });
+      else if (b === PAD.B || b === PAD.Y || b === PAD.START || b === PAD.A) { this.audio.click(); this.paytable.modal.close(); }
+      return;
+    }
+    switch (b) {
+      case PAD.A: this.onSpinPress(); break;
+      case PAD.B: this.onBack(); break;
+      case PAD.X:
+        this.audio.click();
+        if (this.autoLeft) this.stopAuto('Autoplay stopped.');
+        else if (!this.busy) { this.closeMenus(); this.startAuto(25); }
+        break;
+      case PAD.Y: case PAD.START: if (!this.pickWaiter) { this.audio.click(); this.closeMenus(); this.paytable.open(); } break;
+      case PAD.LEFT: this.changeBet(-1); break;
+      case PAD.RIGHT: this.changeBet(1); break;
+      case PAD.LB: case PAD.RB: {
+        if (this.busy || this.autoLeft) break;
+        const i = Math.max(0, Math.min(DENOMINATIONS.length - 1, this.save.settings.denomIndex + (b === PAD.LB ? -1 : 1)));
+        if (i !== this.save.settings.denomIndex) {
+          this.audio.click();
+          this.save.settings.denomIndex = i;
+          money.denom = DENOMINATIONS[i];
+          writeSave(this.save);
+          this.refreshAll();
+          this.toast(`One credit is worth ${denomLabel(DENOMINATIONS[i])}`, 1500);
+        }
+        break;
+      }
+      case PAD.LT: this.hud.btnMoney.click(); break;
+      case PAD.RT: this.hud.turboBtn.click(); break;
+      case PAD.VIEW: this.hud.btnMute.click(); break;
+    }
+  }
+
+  /** Back (controller B or the Android back button): close what is open, stop autoplay, skip ahead, or leave. */
+  onBack() {
+    const hd = this.hud;
+    if (hd.confirm.isOpen()) { hd.confirm.close(); return; }
+    if (this.paytable.modal.isOpen()) { this.paytable.modal.close(); return; }
+    if (hd.autoMenu.classList.contains('open') || hd.denomMenu.classList.contains('open')) { this.closeMenus(); return; }
+    if (this.autoLeft) { this.stopAuto('Autoplay stopped.'); return; }
+    if (this.busy) { this.skipper?.skip(); return; }
+    platform.minimize();
+  }
 
   openAutoMenu() {
     const m = this.hud.autoMenu;

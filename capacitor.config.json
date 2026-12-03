@@ -1,0 +1,11 @@
+{
+  "appId": "com.emberridge.slots",
+  "appName": "Ember Ridge",
+  "webDir": "app/renderer",
+  "android": {
+    "backgroundColor": "#14201C",
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {}
+}

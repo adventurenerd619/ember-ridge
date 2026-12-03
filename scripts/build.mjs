@@ -13,6 +13,11 @@ fs.mkdirSync(path.join(out, 'cluster'), { recursive: true });
 fs.copyFileSync('src/cluster/index.html', path.join(out, 'cluster', 'index.html'));
 fs.copyFileSync('src/cluster/style.css', path.join(out, 'cluster', 'style.css'));
 
+// production builds carry no source maps: clear any left over from a dev build
+const prod = process.argv.includes('--prod');
+const dropMaps = (dir) => { if (fs.existsSync(dir)) for (const m of fs.readdirSync(dir)) if (m.endsWith('.map')) fs.rmSync(path.join(dir, m)); };
+if (prod) for (const d of [out, path.join(out, 'renderer'), path.join(out, 'cluster')]) dropMaps(d);
+
 const common = { bundle: true, sourcemap: !process.argv.includes('--prod'), minify: process.argv.includes('--prod'), logLevel: 'info' };
 const builds = [
   { ...common, entryPoints: ['src/main/main.ts'], outfile: `${out}/main.js`, platform: 'node', format: 'cjs', external: ['electron'], target: 'node20' },

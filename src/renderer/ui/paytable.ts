@@ -8,7 +8,8 @@ export class Paytable {
   modal = makeModal('paytableModal', 'Trail Guide: Pays & Rules');
   private tabs: HTMLButtonElement[] = [];
   private pages: HTMLElement[] = [];
-  private page = 0;
+  page = 0;
+  readonly pageCount = 4;
 
   constructor(private getBet: () => number, private click: () => void) {
     const names = ['Pays', 'Specials', 'Bonuses', 'Lines & Rules'];

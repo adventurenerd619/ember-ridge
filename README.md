@@ -1,6 +1,6 @@
 # Ember Ridge 🔥
 
-A play-money slot machine set at a campsite on a forest ridge at dusk. Third in the family after King Mike and Sakura Fortune, built the same way: **TypeScript + PixiJS 8**, bundled with **esbuild**, packaged with **Electron**, and playable in any browser.
+A play-money slot machine set at a campsite on a forest ridge at dusk, for **Windows, SteamOS/Linux and Android**. Third in the family after King Mike and Sakura Fortune, built the same way: **TypeScript + PixiJS 8**, bundled with **esbuild**, packaged with **Electron** (desktop) and **Capacitor** (Android), and playable in any browser.
 
 > **Play money only.** Nothing in this game has cash value.
 
@@ -21,7 +21,29 @@ npm start          # build and launch in Electron (saves to %APPDATA%\ember-ridg
 | `npm run strips` | Print the reel strips built from the config |
 | `npm run cluster` | Build and open the separate **Cluster Edition** prototype at http://localhost:5174 |
 | `npm run sim:cluster` | Quick RTP check for the Cluster Edition (1M spins) |
+| `npm run dist` | Windows installer + portable `.exe` in `dist/` |
+| `npm run dist:linux` | SteamOS / Linux x64 `tar.gz` with installer and Steam art |
+| `npm run android:build` | Signed Android APK in `dist/` (`android:bundle` for a Google Play `.aab`) |
+| `npm run steam-art` | Regenerate the Steam library artwork in `steamos/art/` |
+| `npm run icon` | Regenerate the app icon (`build/icon.png`) |
 | `npm run typecheck` | TypeScript check |
+
+## Builds
+
+| Platform | Command | Output (in `dist/`) |
+|---|---|---|
+| **Windows** | `npm run dist` | `Ember Ridge Setup 1.0.0.exe` (installer, choose the folder; Start-menu and desktop shortcuts) and `Ember Ridge Portable 1.0.0.exe` (single file, no install) |
+| **SteamOS / Steam Deck** | `npm run dist:linux` | `Ember Ridge-1.0.0-linux-x64.tar.gz`: the game plus `install.sh`, the `ember-ridge.sh` launcher, Steam library art and `README-STEAMOS.txt` |
+| **Android** | `npm run android:build` | `Ember Ridge-1.0.0-android.apk` (signed, Android 7.0+); `npm run android:bundle` makes the `.aab` for Google Play |
+
+All three are built on this Windows PC with the tools Sakura Fortune already uses. Electron is pinned to **45.5.0** (the same as Sakura), whose Windows and Linux downloads are already in the local cache, so desktop builds need no internet.
+
+- **Windows code signing:** the `.exe` files are unsigned unless a certificate is set (`CSC_LINK` and `CSC_KEY_PASSWORD`), so SmartScreen shows an "unknown publisher" warning; `SIGN_REQUIRED=1` makes an unsigned build fail. Same as Sakura Fortune.
+- **SteamOS:** copy the tarball to the Deck, extract it and run `bash install.sh` in Desktop Mode. It installs to `~/Applications/EmberRidge`, adds a menu entry, adds the game to Steam and sets the library art. The launcher starts fullscreen in Game Mode. Saves: `~/.config/ember-ridge/`.
+- **Android:** plays in portrait and landscape, immersive fullscreen, screen kept awake. The back button closes panels, stops autoplay, skips ahead, or sends the app to the background. Saves use Android SharedPreferences with the same backup and recovery as desktop. Needs JDK 21 and the Android SDK (`JAVA_HOME` / `ANDROID_HOME`, or the defaults in `%LOCALAPPDATA%\Android\jdk21` and `%LOCALAPPDATA%\Android\Sdk`).
+- **Android signing key:** the first build created `android/keystore/ember-ridge-release.jks` and `android/keystore.properties` (random password). **Back these up**: updates to an installed app must be signed with the same key. Both are git-ignored.
+- **Windows saves:** `%APPDATA%\ember-ridge\ember-save.json` (with `ember-save.bak.json`).
+- The Cluster Edition prototype is never included in these builds.
 
 ## Build status
 
@@ -46,6 +68,7 @@ npm start          # build and launch in Electron (saves to %APPDATA%\ember-ridg
 | AUTO | Autoplay 10 / 25 / 50 / 100 spins; stops on any bonus; press again to stop |
 | TURBO | Faster reels and animations |
 | ⓘ / 🔊 / ⛶ | Paytable & rules, Sound on/off (mutes the ambience too), Fullscreen |
+| **Controller** | A: spin / start / pick / OK · B: back · X: autoplay 25 · Y or Start: rules · D-pad: bet · LB/RB: credit value · LT: credits/$ · RT: turbo · View: sound (Steam Deck, Xbox/PlayStation pads, Android controllers) |
 | **Ctrl+D** | Debug panel (dev builds): force a line win, a Big/Mega/Epic Win, Hold & Spin (many coins, MINI, MINOR, MAJOR or the GRAND), the Trail Map (long hike, ×2, Bear Spray save, Bear ending), both features on one spin, Free Spins (3, 4 or 5 Moons, a star every spin, a retrigger) or anticipation |
 
 ## Project layout

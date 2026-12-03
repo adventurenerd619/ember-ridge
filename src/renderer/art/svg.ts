@@ -385,7 +385,6 @@ export function logoSvg() {
   ${t('fill="#1a0a02" stroke="#1a0a02" stroke-width="16" opacity="0.55" filter="url(#soft)"')}
   ${t('fill="#2a1004" stroke="#140602" stroke-width="7"')}
   ${t('fill="url(#hot)" filter="url(#glow)" transform="translate(0 -2)"')}
-  ${t('fill="none" stroke="#3a1404" stroke-width="2" opacity="0.7" transform="translate(0 -2)"')}
   </svg>`;
 }
 
