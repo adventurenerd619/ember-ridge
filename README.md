@@ -1,0 +1,145 @@
+# Ember Ridge 🔥
+
+A play-money slot machine set at a campsite on a forest ridge at dusk. Third in the family after King Mike and Sakura Fortune, built the same way: **TypeScript + PixiJS 8**, bundled with **esbuild**, packaged with **Electron**, and playable in any browser.
+
+> **Play money only.** Nothing in this game has cash value.
+
+## Quick start
+
+```powershell
+npm install
+npm run serve      # build and play in a browser at http://localhost:5173 (saves to localStorage)
+npm start          # build and launch in Electron (saves to %APPDATA%\ember-ridge\ember-save.json)
+```
+
+| Command | What it does |
+|---|---|
+| `npm run serve` | Bundle and serve the game at http://localhost:5173 |
+| `npm start` | Bundle and launch Electron |
+| `npm test` | Engine tests (paylines, paytable, Wild rules, strips, coins, anticipation) |
+| `npm run sim` | RTP simulator: 10M spins on up to 8 threads (about 45 s); `-- --spins N --seed N --workers N`; writes `sim-report.txt` and fails outside the targets |
+| `npm run strips` | Print the reel strips built from the config |
+| `npm run cluster` | Build and open the separate **Cluster Edition** prototype at http://localhost:5174 |
+| `npm run sim:cluster` | Quick RTP check for the Cluster Edition (1M spins) |
+| `npm run typecheck` | TypeScript check |
+
+## Build status
+
+| Phase | Status |
+|---|---|
+| 1. Core reels, paytable, balance | ✅ done |
+| 2. Campfire Hold & Spin | ✅ done |
+| 3. Trail Map pick bonus | ✅ done |
+| 4. Night-Sky Free Spins | ✅ done |
+| 5. Polish and RTP simulation | ✅ done |
+| 6. Cluster Edition prototype | ✅ done |
+
+## Controls
+
+| Key / button | Action |
+|---|---|
+| **Space** / SPIN | Spin; while the reels spin, slam-stop them; during a win, skip ahead |
+| − / + | Bet: 25, 50, 75, 100, 150, 250 or 500 credits |
+| 1¢ chip | Denomination: what one credit is worth (1¢ to $1) |
+| Show $ / Show Credits | Show every amount in credits (default) or dollars |
+| Reset | Reset the balance to 10,000 credits ($100 at 1¢) |
+| AUTO | Autoplay 10 / 25 / 50 / 100 spins; stops on any bonus; press again to stop |
+| TURBO | Faster reels and animations |
+| ⓘ / 🔊 / ⛶ | Paytable & rules, Sound on/off (mutes the ambience too), Fullscreen |
+| **Ctrl+D** | Debug panel (dev builds): force a line win, a Big/Mega/Epic Win, Hold & Spin (many coins, MINI, MINOR, MAJOR or the GRAND), the Trail Map (long hike, ×2, Bear Spray save, Bear ending), both features on one spin, Free Spins (3, 4 or 5 Moons, a star every spin, a retrigger) or anticipation |
+
+## Project layout
+
+```
+src/
+  config/math.ts        ALL game math: paytable (in line bets), 25 paylines, bets, denominations, reel strip
+                        composition, Ember Coin values, jackpots, win tiers, the max-win cap
+  engine/game.ts        Pure game logic shared by the game, tests and simulator: strips, line evaluation,
+                        coin values, anticipation. Every spin returns a settled result the renderer replays.
+  engine/rng.ts         Seeded PRNG (simulator, strips) and crypto RNG (game)
+  main/                 Electron main process, preload, save store (atomic writes + backup)
+  renderer/
+    main.ts             Game controller: spin flow, wallet, autoplay, turbo, sound, win presentation, debug
+    art/svg.ts          All art as code-generated SVG: 13 symbols, carved-wood frame, burned-wood logo,
+                        campfire, dusk scene with string lights
+    scene/              Reels (bounce stop, anticipation), background (campfire, embers, bulbs, fireflies)
+    ui/                 HUD and the paytable / rules screen
+    audio.ts            Web Audio synth: crickets, crackling fire, fingerpicked guitar loop, all effects
+tests/engine.test.ts
+```
+
+## Save
+
+Wins are settled first: the bet is taken and the whole win credited and saved before the reels animate. The save keeps a backup copy and recovers from it if the main save is damaged (same scheme as Sakura Fortune).
+
+## Credits
+
+All art, music and sound are generated in code for this project.
+
+## Campfire Hold & Spin
+
+- **3 or more Ember Coins** anywhere start it (`HOLD_SPIN.triggerCount`). Press SPIN to begin.
+- The coins lock, the reels clear and the campfire roars. **3 respins**; every new coin resets them to 3.
+- Each empty spot catches a coin with chance `landChance` + `heatPerCoin` × coins already locked (the fire grows as the grid fills).
+- Coins show 1×–15× the bet, or a **MINI 20×**, **MINOR 50×** or **MAJOR 200×** jackpot. Filling all 15 spots adds the **GRAND 1,000×** on top of every coin.
+- The four jackpots are always shown above the reels at the current bet.
+- At the end every coin is counted one at a time into the campfire total.
+
+Simulation (4M spins, seeds 2026 and 99): Hold & Spin returns **22.3–22.6%**, triggers about **1 in 147**, averages **33×**, and fills the grid (GRAND) about once in **850–960 features**.
+
+## Trail Map pick bonus
+
+- **Trail Maps on reels 1, 3 and 5** start it. Press SPIN, and the reels give way to a parchment map of the ridge with **12 hidden spots** (Trailhead Rock, Bear Cave, Ember Falls and more).
+- Tap a spot, or press SPIN to pick one at random. The spots hide (`TRAIL.items`): **4 prizes** (2×–25× the bet), **4 +1 Picks**, **1 ×2 Multiplier** for the final total, **1 Bear Spray** and **2 Bears**.
+- You start with **3 picks**, and no Bear can be among them. The hike ends when the picks run out, or when you meet a Bear without Bear Spray. Bear Spray scares off one Bear. You keep everything you found.
+- The wooden trail sign shows the running total, picks left, the multiplier and whether you carry Bear Spray. At the end the unpicked spots show what they hid, and the ×2 is applied.
+- Picks are presentation only: the 12 items are shuffled when the bonus starts and the n-th spot you open reveals the n-th item, so the result is settled and saved before the map appears.
+
+Simulation (4M spins): Trail Map returns **13.8%**, triggers **1 in 182**, averages **25.1×**, lasts **4.5 picks** on average; a Bear ends **25%** of hikes and the ×2 is found in **42%**.
+
+
+## Night-Sky Free Spins
+
+- **3, 4 or 5 Full Moons** award **8, 12 or 15** free spins (`FREE_SPINS.awards`). Press SPIN to start; the free spins then play by themselves (SPIN speeds them up).
+- Dusk fades to a starry night with the northern lights and more fireflies; the reel frame darkens and a soft night pad plays, with the odd owl.
+- On any free spin (`starChance`, 40%) a **Shooting Star** streaks over the reels and drops **1–3 Wild Multipliers** (×2, ×3 or ×5) onto random positions (never on a Moon).
+- **Multipliers on the same winning line multiply together** (×3 and ×5 on one line make ×15).
+- **3 more Moons** during the feature add **+5 spins**.
+- Free spins use their own reel strips (`FS_COUNTS`): no Ember Coins or Trail Maps, so nothing else starts inside the feature.
+- A **Total Win** summary closes the feature, then the ridge fades back to dusk.
+
+## Polish
+
+- **Anticipation:** after 2 Full Moons (or Trail Maps on reels 1 and 3), each remaining reel glows amber and slows to a crawl before it lands, with a rising drone.
+- **Big / Mega / Epic Win** at 15× / 30× / 60× the bet: a full-screen celebration. The amount counts up and the title climbs through the tiers as it passes each one, each step with an ember burst and its own fanfare. Ember fountains rise from the corners, light rays turn behind the title, and fireflies swirl in from Mega Win up. SPIN skips ahead. Feature totals that reach a tier get the same celebration.
+- Reels spin with a stretch blur and land with a bounce; each reel only shows symbols from its own strip while spinning. Winning lines are shown together, then one at a time.
+
+## RTP and simulation
+
+`npm run sim` plays 10,000,000 spins (all features played to the end) on up to 8 threads and writes `sim-report.txt`. The work is split into 8 seeded chunks, so a report depends only on `--seed`, never on the machine. It fails (exit code 1) if any target is missed: total RTP 95.5–96.5%, hit frequency 27–33%, medium volatility (std dev 5×–15× per spin), each feature's trigger rate, and the 5,000× cap.
+
+Official report (`sim-report.txt`): **50,000,000 spins, seed 2026: 96.29%** (±0.23%), all checks PASS. Four more 10M runs (seeds 2026, 11, 12, 13): 96.11%, 95.93%, 95.81%, 95.99%. Over all 90M spins the RTP is about **96.1%**.
+
+| Part | RTP | Trigger | Average |
+|---|---|---|---|
+| Base game lines | 39.6% | | |
+| Campfire Hold & Spin | 22.4% | 1 in 147 | 33× (GRAND about 1 in 130,000 spins) |
+| Trail Map | 13.7% | 1 in 181 | 25× |
+| Night-Sky Free Spins | 20.2% | 1 in 239 | 48× |
+
+Hit frequency 30.1%; std dev 8.1× per spin (medium volatility). Big Win 1 in 173 spins, Mega 1 in 195, Epic 1 in 575. Biggest win in 50M spins: 4,226× (free spins); the 5,000× cap was never reached. Full report: `sim-report.txt`.
+
+## Ember Ridge: Cluster Edition (prototype)
+
+A separate look-and-feel test of a cluster-pays version, kept completely apart from the main game:
+
+```powershell
+npm run cluster    # http://localhost:5174
+```
+
+- **Its own files:** `src/cluster/` (page, styles, math, engine, controller) builds to `app/cluster/` and is served on its own port. It keeps its own play balance (`ember-cluster-proto` save key, 10,000 credits, Reset Balance). The main game never loads any of it; the prototype only borrows the main game's art, tweens and sounds, read-only.
+- **7×7 grid** of the nine paying symbols with the same art, dusk ridge, campfire ambience and carved frame.
+- **Clusters of 5+** matching symbols touching horizontally or vertically pay (bigger clusters pay more), light up with their amount, **explode** into embers, and the columns **tumble**: survivors fall and new symbols drop in.
+- **Rising multiplier** for consecutive cascades in one spin: ×1, ×2, ×3, ×5, ×8, ×10 (cap), shown on the ladder beside the grid; it resets every spin.
+- No bonuses. Big / Mega / Epic Win popups at 15× / 30× / 60×. Turbo and sound toggles; Space spins.
+- Math in `src/cluster/math.ts` (symbol weights, cluster pays and one `PAY_SCALE` knob). `npm run sim:cluster`: **95.5% RTP**, hit frequency 38%, 1.25 cascades per winning spin (longest seen 8), biggest win 114× in 1M spins.

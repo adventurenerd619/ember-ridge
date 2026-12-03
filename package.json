@@ -1,0 +1,30 @@
+{
+  "name": "ember-ridge",
+  "version": "0.1.0",
+  "description": "Ember Ridge - a play-money campsite slot machine",
+  "main": "app/main.js",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:prod": "node scripts/build.mjs --prod",
+    "start": "node scripts/build.mjs && electron .",
+    "dev": "node scripts/build.mjs && electron .",
+    "serve": "node scripts/build.mjs && node scripts/serve.mjs",
+    "cluster": "node scripts/build.mjs && node scripts/serve.mjs app/cluster 5174",
+    "sim:cluster": "tsx scripts/sim-cluster.ts",
+    "typecheck": "tsc -p .",
+    "test": "tsx --test tests/*.test.ts",
+    "sim": "tsx scripts/simulate.ts",
+    "strips": "tsx scripts/strips.ts"
+  },
+  "author": "Ember Ridge",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "electron": "^45.4.1",
+    "esbuild": "^0.28.2",
+    "pixi.js": "^8.23.0",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
