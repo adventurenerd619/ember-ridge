@@ -1,5 +1,6 @@
 // Runs inside a hidden Electron window (see steam-art.cjs): composes Steam library art from the game's own SVG art.
 import * as A from '../src/renderer/art/svg';
+import * as S from '../src/renderer/art/sasquatch';
 
 const load = (svg: string) => new Promise<HTMLImageElement>((resolve, reject) => {
   const i = new Image();
@@ -61,6 +62,9 @@ function embers(ctx: CanvasRenderingContext2D, ember: HTMLImageElement, w: numbe
 (window as any).makeArt = async () => {
   const [dusk, night, logoImg, base, flame, ember] = await Promise.all([A.sceneSvg(false), A.sceneSvg(true), logoArtSvg(), A.campfireBaseSvg(), A.flameSvg(), A.emberSvg()].map(load));
   const [bear, tent, canoe, wild, moon, map, coin] = await Promise.all([A.bearSymbol(), A.tentSymbol(), A.canoeSymbol(), A.wildSymbol(), A.moonSymbol(), A.mapSymbol(), A.coinSymbol()].map(load));
+  // the Sasquatch, stacked from his rig parts (all share one 460x780 canvas)
+  const sq = await Promise.all([S.sqLog(), S.sqBody(), S.sqArmR(), S.sqHead(), S.sqEyes('open'), S.sqMouth('smile'), S.sqArmL()].map(load));
+  const sasquatch = (ctx: CanvasRenderingContext2D, x: number, y: number, s: number) => { for (const p of sq) ctx.drawImage(p, x, y, S.SQ_W * s, S.SQ_H * s); };
   const out: Record<string, string> = {};
 
   { const c = canvas(1280, 720); c.getContext('2d')!.drawImage(logoImg, 0, 0); out.logo = c.toDataURL('image/png'); }
@@ -71,7 +75,8 @@ function embers(ctx: CanvasRenderingContext2D, ember: HTMLImageElement, w: numbe
     drawCover(x, dusk, w, h, 960, 600, 1.05);
     vignette(x, w, h, 0.4);
     campfire(x, base, flame, 1480, 600, 1.25);
-    x.drawImage(bear, 150, 380, 210, 210); x.drawImage(coin, 380, 410, 180, 180); x.drawImage(wild, 560, 400, 200, 200);
+    sasquatch(x, 60, 30, 0.75);
+    x.drawImage(coin, 420, 420, 170, 170); x.drawImage(wild, 600, 410, 190, 190);
     x.drawImage(moon, 1700, 120, 170, 170);
     embers(x, ember, w, h, 40, 7);
     out.hero = c.toDataURL('image/png');
@@ -95,7 +100,7 @@ function embers(ctx: CanvasRenderingContext2D, ember: HTMLImageElement, w: numbe
     x.drawImage(logoImg, 0, 10, 600, 338);
     campfire(x, base, flame, 300, 820, 1.1);
     x.drawImage(tent, 20, 560, 170, 170); x.drawImage(map, 410, 560, 170, 170);
-    x.drawImage(canoe, 220, 380, 160, 160);
+    sasquatch(x, 330, 320, 0.62);
     embers(x, ember, w, h, 30, 3);
     out.capsuleTall = c.toDataURL('image/png');
   }

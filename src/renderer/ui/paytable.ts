@@ -60,6 +60,7 @@ export class Paytable {
     this.pages[2].replaceChildren(
       h('h3', {}, 'Campfire Hold & Spin'),
       h('p', {}, `${HOLD_SPIN.triggerCount} or more Ember Coins start it. The coins lock in place, everything else clears, and you get 3 respins. Every new coin locks and resets the respins to 3. When the respins run out (or the grid is full), every coin pays its value.`),
+      h('p', {}, h('b', {}, 'Sasquatch Stomp: '), 'on a respin where no coin lands, the Sasquatch may stomp out of the trees. The ground shakes and 1 to 3 Ember Coins tumble into empty spots, and the respins go back to 3. He can stomp once per feature.'),
       h('div', { class: 'jp-row' }, jp('MINI'), jp('MINOR'), jp('MAJOR'), jp('GRAND')),
       h('p', {}, 'MINI 20×, MINOR 50× and MAJOR 200× land on special coins. Fill all 15 spots to win the GRAND, 1,000× the bet, on top of every coin.'),
       h('h3', {}, 'Trail Map Pick Bonus'),

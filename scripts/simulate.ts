@@ -22,7 +22,7 @@ interface Agg {
   /** total paid in x bet (after the max-win cap) */
   paid: number;
   base: number; hits: number; wsq: number; maxWin: number; maxDesc: string; capped: number; dist: number[]; antic: number;
-  holdN: number; holdWin: number; holdSq: number; holdMax: number; holdStart: number; holdEnd: number; holdRespins: number;
+  holdN: number; holdWin: number; holdSq: number; holdMax: number; holdStart: number; holdEnd: number; holdRespins: number; holdStomps: number;
   jp: Record<string, number>; holdEndDist: number[];
   trailN: number; trailWin: number; trailMax: number; trailPicks: number; trailBear: number; trailSpray: number; trailMult: number;
   fsN: number; fsWin: number; fsMax: number; fsSpins: number; fsRe: number; fsStars: number; fsMoons: number[]; fsBigLines: number;
@@ -43,7 +43,7 @@ function runChunk(seed: number, spins: number): Agg {
   const rng = makeRng(seed);
   const a: Agg = {
     spins, paid: 0, base: 0, hits: 0, wsq: 0, maxWin: 0, maxDesc: '', capped: 0, dist: new Array(DIST_LABELS.length).fill(0), antic: 0,
-    holdN: 0, holdWin: 0, holdSq: 0, holdMax: 0, holdStart: 0, holdEnd: 0, holdRespins: 0, jp: { MINI: 0, MINOR: 0, MAJOR: 0, GRAND: 0 }, holdEndDist: new Array(16).fill(0),
+    holdN: 0, holdWin: 0, holdSq: 0, holdMax: 0, holdStart: 0, holdEnd: 0, holdRespins: 0, holdStomps: 0, jp: { MINI: 0, MINOR: 0, MAJOR: 0, GRAND: 0 }, holdEndDist: new Array(16).fill(0),
     trailN: 0, trailWin: 0, trailMax: 0, trailPicks: 0, trailBear: 0, trailSpray: 0, trailMult: 0,
     fsN: 0, fsWin: 0, fsMax: 0, fsSpins: 0, fsRe: 0, fsStars: 0, fsMoons: [0, 0, 0], fsBigLines: 0,
     holdAndTrail: 0, holdAndFs: 0, trailAndFs: 0, tiers: [0, 0, 0],
@@ -66,6 +66,7 @@ function runChunk(seed: number, spins: number): Agg {
       a.holdN++; a.holdWin += h.win; a.holdSq += h.win * h.win; a.holdMax = Math.max(a.holdMax, h.win);
       a.holdStart += countCoins(h.start); a.holdEnd += countCoins(h.final); a.holdRespins += h.respins.length;
       a.holdEndDist[countCoins(h.final)]++;
+      if (h.respins.some((s) => s.stomp)) a.holdStomps++;
       for (const j of h.jackpots) a.jp[j]++;
     }
     if (r.trail) {
@@ -90,7 +91,7 @@ function runChunk(seed: number, spins: number): Agg {
 
 function merge(parts: Agg[]): Agg {
   const t = parts[0];
-  const sums = ['spins', 'paid', 'base', 'hits', 'wsq', 'capped', 'antic', 'holdN', 'holdWin', 'holdSq', 'holdStart', 'holdEnd', 'holdRespins',
+  const sums = ['spins', 'paid', 'base', 'hits', 'wsq', 'capped', 'antic', 'holdN', 'holdWin', 'holdSq', 'holdStart', 'holdEnd', 'holdRespins', 'holdStomps',
     'trailN', 'trailWin', 'trailPicks', 'trailBear', 'trailSpray', 'trailMult', 'fsN', 'fsWin', 'fsSpins', 'fsRe', 'fsStars', 'fsBigLines',
     'holdAndTrail', 'holdAndFs', 'trailAndFs'] as const;
   for (const p of parts.slice(1)) {
@@ -159,7 +160,7 @@ async function main() {
   out('');
   out(`CAMPFIRE HOLD & SPIN     ${oneIn(SPINS, a.holdN)}  (${HOLD_SPIN.triggerCount}+ Ember Coins)`);
   out(`  average win ${avg(a.holdWin, a.holdN)}x (std dev ${Math.sqrt(a.holdSq / Math.max(1, a.holdN) - (a.holdWin / Math.max(1, a.holdN)) ** 2).toFixed(2)}x), biggest ${a.holdMax.toFixed(2)}x`);
-  out(`  coins: start ${avg(a.holdStart, a.holdN)}, end ${avg(a.holdEnd, a.holdN)}; ${avg(a.holdRespins, a.holdN)} respins per feature`);
+  out(`  coins: start ${avg(a.holdStart, a.holdN)}, end ${avg(a.holdEnd, a.holdN)}; ${avg(a.holdRespins, a.holdN)} respins per feature; Sasquatch Stomp in ${pct(a.holdStomps, a.holdN)} of features`);
   out(`  jackpots: MINI ${a.jp.MINI}, MINOR ${a.jp.MINOR}, MAJOR ${a.jp.MAJOR}, GRAND ${a.jp.GRAND} (${a.jp.GRAND ? `1 in ${(a.holdN / a.jp.GRAND).toFixed(0)} features, 1 in ${(SPINS / a.jp.GRAND).toFixed(0)} spins` : 'none'})`);
   out(`  final coins: ${a.holdEndDist.map((n, k) => (n ? `${k}: ${pct(n, a.holdN)}` : '')).filter(Boolean).join('  ')}`);
   out('');

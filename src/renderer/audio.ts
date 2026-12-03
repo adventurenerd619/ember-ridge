@@ -418,6 +418,15 @@ export class Audio {
     o.start(t); lfo.start(t); o.stop(t + 1.4); lfo.stop(t + 1.4);
     this.burst(t, 0.9, 0.12, 'lowpass', 400, 0.7);
   }
+  /** Sasquatch Stomp: a deep ground-shaking thud with a rumble. */
+  stomp() {
+    const t = this.now;
+    this.tone(70, t, 0.6, 0.6, 'sine', this.sfx, 28);
+    this.tone(140, t, 0.25, 0.25, 'triangle', this.sfx, 50);
+    this.burst(t, 0.9, 0.35, 'lowpass', 220, 0.8);
+    this.burst(t + 0.02, 0.25, 0.18, 'bandpass', 900, 1.2);
+  }
+
   /** Bear Spray goes off and the bear runs. */
   sprayHiss() {
     const t = this.now;

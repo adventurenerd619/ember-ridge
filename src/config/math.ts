@@ -101,8 +101,16 @@ export const HOLD_SPIN = {
    * Chance that an empty spot catches a coin on one respin. The fire grows as coins lock:
    * each locked coin adds `heatPerCoin`, so a crowded grid fills a little faster.
    */
-  landChance: 0.045,
+  landChance: 0.0355,
   heatPerCoin: 0.0005,
+  /**
+   * Sasquatch Stomp: on a respin where no coin lands, the Sasquatch may stomp out of the trees.
+   * The ground shakes, 1-3 Ember Coins tumble into empty spots, and the respins reset.
+   */
+  stompChance: 0.12,
+  /** at most this many stomps in one feature */
+  maxStomps: 1,
+  stompCoins: [{ n: 1, weight: 60 }, { n: 2, weight: 30 }, { n: 3, weight: 10 }],
 };
 
 // ---------- Night-Sky Free Spins ----------

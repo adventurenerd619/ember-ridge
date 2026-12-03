@@ -144,10 +144,10 @@ test('Hold & Spin: respins count down, reset on a new coin, and stop at 0 or a f
     const h = playHoldSpin(rng, startGrid(3));
     let left = HOLD_SPIN.respins, coins = 3;
     for (const r of h.respins) {
-      coins += r.landed.length;
-      left = r.landed.length ? HOLD_SPIN.respins : left - 1;
+      coins += r.landed.length + (r.stomp?.length ?? 0);
+      left = r.landed.length || r.stomp ? HOLD_SPIN.respins : left - 1;
       assert.equal(r.left, left);
-      for (const [reel, row] of r.landed) assert.ok(h.final[reel][row]);
+      for (const [reel, row] of [...r.landed, ...(r.stomp ?? [])]) assert.ok(h.final[reel][row]);
     }
     assert.equal(coins, countCoins(h.final));
     assert.ok(left === 0 || coins === 15);
@@ -322,4 +322,33 @@ test('a spin with 3+ Moons plays free spins; debug forces work', () => {
   const s = playSpin(rng, 1, { moons: 3, star: true, retrigger: true });
   assert.ok(s.fs!.retriggers >= 1);
   assert.ok(s.fs!.spins.every((x) => x.star.length > 0));
+});
+
+test('Sasquatch Stomp: only on a respin with no coin; 1-3 coins into empty spots; respins reset', () => {
+  const rng = makeRng(71);
+  let stomps = 0;
+  const sizes = new Set<number>();
+  for (let i = 0; i < 6000; i++) {
+    const h = playHoldSpin(rng, startGrid(3));
+    const filled = new Set<string>();
+    for (let r = 0; r < 5; r++) for (let row = 0; row < 3; row++) if (startGrid(3)[r][row]) filled.add(`${r},${row}`);
+    for (const s of h.respins) {
+      for (const [r, row] of s.landed) { assert.ok(!filled.has(`${r},${row}`)); filled.add(`${r},${row}`); }
+      if (s.stomp) {
+        stomps++;
+        assert.equal(s.landed.length, 0, 'a stomp only follows a respin with no coin');
+        assert.ok(s.stomp.length >= 1 && s.stomp.length <= 3);
+        sizes.add(s.stomp.length);
+        for (const [r, row] of s.stomp) { assert.ok(!filled.has(`${r},${row}`), 'stomped coins land in empty spots'); filled.add(`${r},${row}`); }
+        assert.equal(s.left, HOLD_SPIN.respins);
+      }
+    }
+  }
+  assert.ok(stomps > 100);
+  assert.deepEqual([...sizes].sort(), [1, 2, 3]);
+});
+
+test('debug force: Hold & Spin with a Sasquatch Stomp', () => {
+  const r = playSpin(makeRng(72), 1, { stomp: true });
+  assert.ok(r.hold && r.hold.respins.some((s) => s.stomp));
 });

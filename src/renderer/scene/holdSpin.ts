@@ -168,6 +168,21 @@ export class HoldSpinView extends Container {
     await wait(fast ? 120 : 320);
   }
 
+  /** Sasquatch Stomp: the shaken-loose coins fall from above the grid into their spots, one after another. */
+  async stompDrop(cells: [number, number, Coin][], fast: boolean, onLand: () => void) {
+    for (const [r, row, c] of cells) {
+      this.drawTile(r, row, true);
+      const v = this.placeCoin(r, row, c);
+      v.y = -CELL_H;
+      v.rotation = (Math.random() - 0.5) * 1.2;
+      void tween(v, { rotation: 0 }, fast ? 200 : 420, ease.outQuad);
+      await tween(v, { y: cy(row) }, fast ? 220 : 420, ease.outBounce);
+      this.flash(r, row, 0xffb347, true);
+      onLand();
+      await wait(fast ? 40 : 120);
+    }
+  }
+
   /** A ring of light and sparks at a spot. */
   flash(r: number, row: number, tint: number, big = false) {
     const ring = new Sprite(TEX.glow);

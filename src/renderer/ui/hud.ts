@@ -10,6 +10,10 @@ export const ICONS = {
   muted: icon('<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/>'),
   fullscreen: icon('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'),
   reset: icon('<path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v5h5"/>'),
+  auto: icon('<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/><path d="M10 9l5 3-5 3z" fill="currentColor"/>'),
+  turbo: icon('<path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor" stroke-width="1.5"/>'),
+  /** two curved arrows that circle the SPIN orb */
+  spinRing: '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8a42 42 0 0 1 40 30" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M93 31l-2 11-9-7z" fill="currentColor"/><path d="M50 92a42 42 0 0 1-40-30" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><path d="M7 69l2-11 9 7z" fill="currentColor"/></svg>',
 };
 
 export interface Hud {
@@ -17,6 +21,8 @@ export interface Hud {
   balance: HTMLElement; bet: HTMLElement; win: HTMLElement; winLabel: HTMLElement;
   message: HTMLElement;
   spinBtn: HTMLButtonElement; autoBtn: HTMLButtonElement; turboBtn: HTMLButtonElement;
+  /** the text inside SPIN (SPIN / START / PICK / OK) and AUTO (AUTO / STOP n) */
+  spinLabel: HTMLElement; autoLabel: HTMLElement;
   betMinus: HTMLButtonElement; betPlus: HTMLButtonElement;
   btnDenom: HTMLButtonElement; btnMoney: HTMLButtonElement; btnReset: HTMLButtonElement;
   btnInfo: HTMLButtonElement; btnMute: HTMLButtonElement; btnFull: HTMLButtonElement;
@@ -66,9 +72,17 @@ export function buildHud(root: HTMLElement): Hud {
   const btnMoney = btn('chip', 'Show $', 'Switch between credits and dollars');
   betB.v.remove();
   betB.el.append(h('div', { class: 'betrow' }, betMinus, betB.v, betPlus), h('div', { class: 'chips' }, btnDenom, btnMoney));
-  const autoBtn = btn('pill', 'AUTO', 'Autoplay');
-  const turboBtn = btn('pill', 'TURBO', 'Faster reels and animations');
-  const spinBtn = btn('spin', 'SPIN', 'Spin (Space)');
+  // buttons carry an icon and a label; the label is what changes
+  const iconPill = (cls: string, svg: string, label: string, title: string) => {
+    const l = h('span', { class: 'lbl' }, label);
+    const b = h('button', { class: 'btn ' + cls, title }, h('span', { class: 'ico', html: svg }), l) as HTMLButtonElement;
+    return { b, l };
+  };
+  const auto = iconPill('pill', ICONS.auto, 'AUTO', 'Autoplay');
+  const autoBtn = auto.b;
+  const turboBtn = iconPill('pill', ICONS.turbo, 'TURBO', 'Faster reels and animations').b;
+  const spinLabel = h('span', { class: 'lbl' }, 'SPIN');
+  const spinBtn = h('button', { class: 'btn spin', title: 'Spin (Space)' }, h('span', { class: 'ring', html: ICONS.spinRing }), spinLabel) as HTMLButtonElement;
   const right = h('div', { class: 'hud-right' }, autoBtn, spinBtn, turboBtn);
   const message = h('div', { id: 'message' });
   const hud = h('div', { id: 'hud' }, bal.el, betB.el, winB.el, right);
@@ -98,7 +112,7 @@ export function buildHud(root: HTMLElement): Hud {
   root.append(jpBar, topBar, side, message, hud, autoMenu, denomMenu, confirm.bg, debug, toast);
   return {
     root, balance: bal.v, bet: betB.v, win: winB.v, winLabel: winB.l, message,
-    spinBtn, autoBtn, turboBtn, betMinus, betPlus, btnDenom, btnMoney, btnReset, btnInfo, btnMute, btnFull, side,
+    spinBtn, autoBtn, turboBtn, spinLabel, autoLabel: auto.l, betMinus, betPlus, btnDenom, btnMoney, btnReset, btnInfo, btnMute, btnFull, side,
     autoMenu, denomMenu, confirm, confirmText, confirmYes, confirmNo, toast, debug, debugBody, jackpots, jackpotEls,
   };
 }

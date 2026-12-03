@@ -2,30 +2,30 @@
 Spins: 50,000,000  seed 2026  (8 chunks on 8 threads)
 Strip lengths: base 84, 82, 87, 82, 84 | free spins 81, 85, 85, 85, 81
 
-TOTAL RTP:               96.29%   (std dev per spin 8.20x, ±0.23% at 95%)
+TOTAL RTP:               96.30%   (std dev per spin 8.32x, ±0.23% at 95%)
   Base game lines:       39.57%
-  Campfire Hold & Spin:  22.65%
+  Campfire Hold & Spin:  22.67%
   Trail Map:             13.82%
-  Night-Sky Free Spins:  20.26%
+  Night-Sky Free Spins:  20.25%
 Hit frequency:           30.11%  (1 in 3.32)
 Anticipation:            1 in 15.9
 
 CAMPFIRE HOLD & SPIN     1 in 146.0  (3+ Ember Coins)
-  average win 33.07x (std dev 41.77x), biggest 1308.00x
-  coins: start 3.05, end 6.44; 7.68 respins per feature
-  jackpots: MINI 31131, MINOR 10311, MAJOR 1804, GRAND 384 (1 in 892 features, 1 in 130208 spins)
-  final coins: 3: 17.12%  4: 12.98%  5: 12.91%  6: 12.18%  7: 11.22%  8: 9.90%  9: 8.20%  10: 6.33%  11: 4.44%  12: 2.73%  13: 1.36%  14: 0.52%  15: 0.11%
+  average win 33.09x (std dev 45.56x), biggest 1286.00x
+  coins: start 3.05, end 6.38; 7.58 respins per feature; Sasquatch Stomp in 42.60% of features
+  jackpots: MINI 30778, MINOR 10163, MAJOR 1808, GRAND 491 (1 in 698 features, 1 in 101833 spins)
+  final coins: 3: 16.66%  4: 13.35%  5: 13.32%  6: 12.66%  7: 11.60%  8: 9.97%  9: 8.13%  10: 5.98%  11: 4.07%  12: 2.44%  13: 1.22%  14: 0.46%  15: 0.14%
 
-TRAIL MAP                1 in 181.6  (Maps on reels 1, 3, 5)
-  average win 25.10x, biggest 100.00x; 4.46 picks per hike
-  a Bear ended 25.08% of hikes; Bear Spray saved 9.62%; x2 found 42.80%
+TRAIL MAP                1 in 181.7  (Maps on reels 1, 3, 5)
+  average win 25.11x, biggest 100.00x; 4.46 picks per hike
+  a Bear ended 25.11% of hikes; Bear Spray saved 9.60%; x2 found 42.77%
 
-NIGHT-SKY FREE SPINS     1 in 237.5  (3 / 4 / 5 Moons: 201940 / 8449 / 125)
-  average win 48.12x, biggest 4226.36x; 8.30 spins per feature; 0.03 retriggers each
-  Shooting Star on 40.01% of free spins; 102,816 line wins at x10 or more
+NIGHT-SKY FREE SPINS     1 in 237.3  (3 / 4 / 5 Moons: 202199 / 8421 / 124)
+  average win 48.04x, biggest 4226.36x; 8.30 spins per feature; 0.03 retriggers each
+  Shooting Star on 40.00% of free spins; 102,698 line wins at x10 or more
 
-Two features on one spin: Hold & Spin + Trail Map 2045, Hold & Spin + Free Spins 277, Trail Map + Free Spins 1398
-Celebrations: Big Win (15x+) 1 in 172.8, Mega Win (30x+) 1 in 193.5, Epic Win (60x+) 1 in 575.2
+Two features on one spin: Hold & Spin + Trail Map 2040, Hold & Spin + Free Spins 279, Trail Map + Free Spins 1394
+Celebrations: Big Win (15x+) 1 in 171.3, Mega Win (30x+) 1 in 194.3, Epic Win (60x+) 1 in 581.8
 Biggest win:             4226.36x  (Free Spins 4226.36x (8 spins, 3 Moons))
 Spins reaching the 5,000x cap: 0
 Win distribution (x bet):
@@ -33,11 +33,11 @@ Win distribution (x bet):
   <1x                16.27%   1 in 6.1
   1-5x               11.37%   1 in 8.8
   5-15x               1.20%   1 in 83.3
-  15-30x (Big)        0.58%   1 in 172.8
-  30-60x (Mega)       0.52%   1 in 193.5
-  60-250x (Epic)      0.16%   1 in 617.6
-  250-1000x           0.01%   1 in 9316.2
-  1000x+              0.00%   1 in 84602.4
+  15-30x (Big)        0.58%   1 in 171.3
+  30-60x (Mega)       0.51%   1 in 194.3
+  60-250x (Epic)      0.16%   1 in 625.7
+  250-1000x           0.01%   1 in 9373.8
+  1000x+              0.00%   1 in 72358.9
 
 PASS  Total RTP 95.5-96.5%
 PASS  Hit frequency 27-33%
@@ -46,4 +46,4 @@ PASS  Hold & Spin about 1 in 150 (120-180)
 PASS  Trail Map about 1 in 185 (150-220)
 PASS  Free Spins about 1 in 240 (200-290)
 PASS  Max win within 5,000x
-(194.9s)
+(262.7s)

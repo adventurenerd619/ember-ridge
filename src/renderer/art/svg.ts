@@ -19,8 +19,27 @@ function rand(seed: number) {
 }
 
 const O = PAL.ink;
+/**
+ * Painted finish for every symbol, for a more realistic look than flat cartoon fills:
+ * thinner, soft dark-brown outlines instead of heavy black ones, a fine paint grain,
+ * so the symbols read as painted objects rather than flat stickers.
+ */
+const PAINT = `
+  <filter id="paint" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="5" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0 0 0 0 1" result="ng"/>
+    <feComponentTransfer in="ng" result="grain"><feFuncR type="linear" slope="0.3" intercept="0.78"/><feFuncG type="linear" slope="0.3" intercept="0.78"/><feFuncB type="linear" slope="0.3" intercept="0.78"/></feComponentTransfer>
+    <feBlend in="SourceGraphic" in2="grain" mode="multiply" result="grained"/>
+    <feComposite in="grained" in2="SourceGraphic" operator="in"/>
+  </filter>`;
+/** Softer, thinner outlines (heavy black outlines are what read as "cartoon"). */
+const soften = (s: string) => s
+  .replace(/stroke="#1a110a"/g, 'stroke="#2b1a0e" stroke-opacity="0.85"')
+  .replace(/stroke-width="(\d+(?:\.\d+)?)"/g, (_, w) => `stroke-width="${Math.max(1.2, Number(w) * 0.55).toFixed(1)}"`);
 const sym = (defs: string, body: string) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><defs>${defs}</defs>${body}</svg>`;
+  `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200"><defs>${defs}${PAINT}</defs>
+    <g filter="url(#paint)">${soften(body)}</g>
+  </svg>`;
 const g = (body: string, sw = 5) => `<g stroke="${O}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round">${body}</g>`;
 /** soft glow plate behind a symbol */
 const halo = (id: string, color: string, op = 0.55, r = 92) =>
@@ -558,10 +577,10 @@ export function portraitGroundSvg() {
   <defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16271f"/><stop offset="0.35" stop-color="#0e1a16"/><stop offset="1" stop-color="#070d0b"/></linearGradient></defs>
   <path d="M0 150 Q260 70 520 96 Q800 124 1080 60 L1080 ${H} L0 ${H} Z" fill="url(#gr)"/>
   <path d="M0 150 Q260 70 520 96 Q800 124 1080 60" stroke="#4a3a3a" stroke-width="3" fill="none" opacity="0.6"/>
-  <path d="M760 200 L838 102 L916 200 Z" fill="#3a2416" stroke="#0a0604" stroke-width="3"/>
-  <path d="M838 102 L916 200 L882 200 Z" fill="#000" opacity="0.3"/>
-  <path d="M838 136 L824 200 L852 200 Z" fill="#ffb060" opacity="0.35"/>
-  ${pine(70, 760, 820, 260, '#08120e', 51)}${pine(200, 640, 560, 190, '#08120e', 52)}
+  <path d="M470 196 L548 98 L626 196 Z" fill="#3a2416" stroke="#0a0604" stroke-width="3"/>
+  <path d="M548 98 L626 196 L592 196 Z" fill="#000" opacity="0.3"/>
+  <path d="M548 132 L534 196 L562 196 Z" fill="#ffb060" opacity="0.35"/>
+  ${pine(70, 760, 820, 260, '#08120e', 51)}
   ${pine(1010, 720, 760, 250, '#08120e', 53)}
   </svg>`;
 }

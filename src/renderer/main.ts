@@ -7,6 +7,7 @@ import { Application, Container, Graphics, Sprite, Text } from 'pixi.js';
 import { loadTextures, TEX, FRAME } from './art/textures';
 import { L, setLayout, preferredOrientation, portraitHeight, type Orientation } from './layout';
 import { Background, Campfire, Logo, EmberField } from './scene/background';
+import { Mascot } from './scene/mascot';
 import { Reels } from './scene/reels';
 import { HoldSpinView } from './scene/holdSpin';
 import { TrailMapView } from './scene/trailMap';
@@ -15,9 +16,10 @@ import { Celebration } from './scene/celebration';
 import { SPOTS } from './art/trailMap';
 import { Overlays } from './scene/overlays';
 import { CELL_H, fmt, money, denomLabel, textStyle, coinBet } from './scene/symbols';
-import { initTweens, tween, wait, ease, clock, Skipper } from './tween';
+import { initTweens, tween, wait, ease, clock, every, Skipper } from './tween';
 import { buildHud, ICONS, type Hud } from './ui/hud';
 import { Paytable } from './ui/paytable';
+import { installMaterials } from './ui/materials';
 import { Audio } from './audio';
 import { loadSave, writeSave, loadStatus, type SaveData } from './save';
 import * as platform from './platform';
@@ -42,6 +44,7 @@ class Game {
   frame!: Sprite;
   frameNight!: Sprite;
   fsView!: FreeSpinsView;
+  mascot!: Mascot;
   celebration!: Celebration;
   ground!: Sprite;
   fx = new Container();
@@ -101,6 +104,7 @@ class Game {
 
     this.buildScene();
     const ui = document.getElementById('ui')!;
+    installMaterials();
     this.hud = buildHud(ui);
     this.paytable = new Paytable(() => this.bet, () => this.audio.click());
     ui.append(this.paytable.modal.bg);
@@ -179,6 +183,8 @@ class Game {
     this.frame.position.set(L.reelX - FRAME.pad, L.reelY - FRAME.pad);
     this.fire.position.set(L.fire.x, L.fire.y);
     this.fire.scale.set(L.fire.s);
+    this.mascot.position.set(L.mascot.x, L.mascot.y);
+    this.mascot.scale.set(L.mascot.s);
     // portrait crops the wide scene to the lake, so a stretch of ridge goes under the fire
     this.ground.visible = L.orientation === 'portrait';
     this.ground.position.set(0, L.fire.y - 170);
@@ -194,6 +200,7 @@ class Game {
     const st = this.app.stage;
     this.bg = new Background();
     this.fire = new Campfire();
+    this.mascot = new Mascot();
     this.logo = new Logo();
     this.reels = new Reels();
     this.reels.setPool(STRIPS);
@@ -214,13 +221,14 @@ class Game {
     this.trail.onPick = (i) => { if (this.pickWaiter) { const w = this.pickWaiter; this.pickWaiter = null; w(i); } };
     this.overlays = new Overlays();
     this.shade.alpha = 0;
-    st.addChild(this.bg, this.ground, this.shade, this.fire, this.frame, this.reels, this.hold, this.trail, this.logo, this.fsView, this.fx, this.burst, this.winText, this.overlays, this.celebration);
+    st.addChild(this.bg, this.ground, this.shade, this.mascot, this.fire, this.frame, this.reels, this.hold, this.trail, this.logo, this.fsView, this.fx, this.burst, this.winText, this.overlays, this.celebration);
     this.relayoutScene();
   }
 
   tick(dt: number) {
     this.bg.update(dt);
     this.fire.update(dt);
+    this.mascot.update(dt);
     this.logo.update(dt);
     this.reels.update(dt);
     this.burst.update(dt);
@@ -435,7 +443,7 @@ class Game {
     hd.turboBtn.classList.toggle('on', s.turbo);
     hd.btnMute.innerHTML = s.muted ? ICONS.muted : ICONS.sound;
     hd.btnMute.classList.toggle('on', s.muted);
-    hd.autoBtn.textContent = this.autoLeft ? `STOP ${this.autoLeft}` : 'AUTO';
+    hd.autoLabel.textContent = this.autoLeft ? `STOP ${this.autoLeft}` : 'AUTO';
     hd.autoBtn.classList.toggle('on', !!this.autoLeft);
     hd.spinBtn.classList.toggle('busy', this.busy);
     const locked = this.busy || !!this.autoLeft;
@@ -512,6 +520,7 @@ class Game {
     if (this.autoLeft) this.autoLeft--;
     this.refreshAll();
     this.hud.win.textContent = '';
+    this.hud.win.parentElement!.classList.remove('lit');
     this.winShown = 0;
     this.hud.winLabel.textContent = 'WIN';
     this.setMessage(this.autoLeft ? `Autoplay: ${this.autoLeft} spins left` : 'Good luck!');
@@ -519,6 +528,7 @@ class Game {
     clock.speed = this.turbo ? 1.5 : 1;
     this.audio.spinStart();
     this.reels.startSpin();
+    this.mascot.wake();
     this.reelsSpinning = true;
     await wait(this.turbo ? 220 : 520);
     let moons = 0, maps = 0, coinsSeen = 0;
@@ -544,6 +554,9 @@ class Game {
     // line wins first (on a feature spin only the lines are counted here; the feature adds the rest)
     const lineX = r.hold || r.trail || r.fs ? Math.min(r.lineWin, r.winX) : r.winX;
     await this.presentWin(r, lineX, Math.round(lineX * bet * 1e6) / 1e6);
+    if (r.hold || r.trail || r.fs) void this.mascot.cheer(1400);
+    else if (r.winX >= 5) this.mascot.wave();
+    else if (r.winX > 0) this.mascot.nod();
     if (r.hold) await this.playHold(r);
     if (r.trail) await this.playTrailMap(r);
     if (r.fs) await this.playFreeSpins(r);
@@ -551,6 +564,7 @@ class Game {
     this.refreshAll();
 
     this.busy = false;
+    this.hud.win.parentElement!.classList.toggle('lit', this.winShown > 0);
     clock.speed = 1;
     if (this.pendingLayout) { const o = this.pendingLayout; this.pendingLayout = null; this.applyLayout(o); }
     this.refreshAll();
@@ -662,7 +676,7 @@ class Game {
     const close = this.overlays.banner(title.toUpperCase(), lines, { prompt: 'Press SPIN to continue', titleColor });
     this.audio.win(amount > 0 ? 3 : 0);
     await Promise.race([this.waitPress('OK'), wait(this.turbo ? 2500 : 5000)]);
-    if (this.pressWaiter) { this.pressWaiter = null; this.hud.spinBtn.textContent = 'SPIN'; this.hud.spinBtn.classList.remove('ready'); }
+    if (this.pressWaiter) { this.pressWaiter = null; this.hud.spinLabel.textContent = 'SPIN'; this.hud.spinBtn.classList.remove('ready'); }
     await close();
   }
 
@@ -671,16 +685,40 @@ class Game {
   /** Waits for SPIN / Space / a tap on the game. The SPIN button reads `label` meanwhile. */
   waitPress(label = 'START'): Promise<void> {
     const b = this.hud.spinBtn;
-    b.textContent = label;
+    this.hud.spinLabel.textContent = label;
     b.classList.remove('busy');
     b.classList.add('ready');
     return new Promise<void>((res) => { this.pressWaiter = res; }).then(() => {
-      b.textContent = 'SPIN';
+      this.hud.spinLabel.textContent = 'SPIN';
       b.classList.remove('ready');
       b.classList.toggle('busy', this.busy);
       this.audio.click();
     });
   }
+  /** Shakes the whole scene (the Sasquatch Stomp). */
+  async shake(ms: number, strength: number) {
+    const st = this.app.stage;
+    await every((_dt, t) => {
+      const k = strength * (1 - t / ms);
+      st.position.set((Math.random() - 0.5) * k, (Math.random() - 0.5) * k);
+    }, ms);
+    st.position.set(0, 0);
+  }
+  /** "SASQUATCH STOMP!" slams onto the reels. */
+  async stompTitle(fast: boolean) {
+    const t = this.winText;
+    t.text = 'SASQUATCH\nSTOMP!';
+    t.style.fontSize = 112;
+    t.style.fill = '#ffd27a';
+    t.visible = true; t.alpha = 0; t.scale.set(2.2); t.position.set(L.cx, L.cy);
+    await wait(fast ? 200 : 520);
+    await tween(t, { alpha: 1, 'scale.x': 1, 'scale.y': 1 }, fast ? 120 : 200, ease.inQuad);
+    await wait(fast ? 500 : 1000);
+    await tween(t, { alpha: 0, 'scale.x': 1.15, 'scale.y': 1.15 }, 300);
+    t.visible = false;
+    t.style.fill = '#ffe3a8';
+  }
+
   /** Lights a jackpot plaque on the bar above the reels. */
   flashJackpot(k: JackpotTier) {
     const el = this.hud.jackpotEls[k];
@@ -724,7 +762,21 @@ class Game {
       this.setMessage(`Respin · ${locked} coins locked`);
       await this.hold.respin(step, fast, () => { this.audio.coinLand(); this.fire.puff(10); }, () => this.audio.respinStop());
       locked += step.landed.length;
-      if (step.landed.length) {
+      if (step.stomp) {
+        // Sasquatch Stomp: no coin landed, so he rises, roars and slams the ground; coins shake loose
+        this.hold.setLeft(0, false); // the flames go out... then he stomps
+        this.audio.growl();
+        void this.stompTitle(fast);
+        await this.mascot.stomp(() => {
+          this.audio.stomp();
+          void this.shake(fast ? 300 : 550, 14);
+          this.fire.puff(40);
+        }, fast);
+        await this.hold.stompDrop(step.stomp, fast, () => this.audio.coinLand());
+        locked += step.stomp.length;
+        this.hold.setLeft(HOLD_SPIN.respins, true);
+        this.audio.respinReset();
+      } else if (step.landed.length) {
         this.hold.setLeft(HOLD_SPIN.respins, true);
         this.audio.respinReset();
         this.setMessage(`${step.landed.length === 1 ? 'A new coin!' : `${step.landed.length} new coins!`} Respins back to ${HOLD_SPIN.respins}.`);
@@ -757,7 +809,7 @@ class Game {
       await this.hold.grand(total);
       const closeG = this.overlays.banner('GRAND JACKPOT', [fmt(JACKPOTS.GRAND * bet), 'All 15 spots filled!'], { titleColor: '#ffe066', prompt: 'Press SPIN' });
       await this.waitPress('OK');
-      if (this.pressWaiter) { this.pressWaiter = null; this.hud.spinBtn.textContent = 'SPIN'; this.hud.spinBtn.classList.remove('ready'); }
+      if (this.pressWaiter) { this.pressWaiter = null; this.hud.spinLabel.textContent = 'SPIN'; this.hud.spinBtn.classList.remove('ready'); }
       await closeG();
     }
     const won = Math.round(total * 1e6) / 1e6;
@@ -813,10 +865,10 @@ class Game {
       const prev = k ? t.picks[k - 1] : { picksLeft: 3 };
       // wait for the player's pick (a tap on a spot, or SPIN for a random one)
       this.trail.setPicking(true, `Pick a spot on the trail · ${prev.picksLeft} pick${prev.picksLeft === 1 ? '' : 's'} left`);
-      this.hud.spinBtn.textContent = 'PICK';
+      this.hud.spinLabel.textContent = 'PICK';
       this.hud.spinBtn.classList.remove('busy'); this.hud.spinBtn.classList.add('ready');
       const spot = await new Promise<number>((res) => { this.pickWaiter = res; });
-      this.hud.spinBtn.textContent = 'SPIN'; this.hud.spinBtn.classList.remove('ready'); this.hud.spinBtn.classList.add('busy');
+      this.hud.spinLabel.textContent = 'SPIN'; this.hud.spinBtn.classList.remove('ready'); this.hud.spinBtn.classList.add('busy');
       this.trail.setPicking(false, SPOTS[spot].name);
       this.audio.rustle();
       // the sign shows one fewer pick while the spot is searched
@@ -1050,6 +1102,7 @@ class Game {
     arm('H&S: MINOR', (r) => !!r.hold?.jackpots.includes('MINOR'), { jackpot: 'MINOR' });
     arm('H&S: MAJOR', (r) => !!r.hold?.jackpots.includes('MAJOR'), { jackpot: 'MAJOR' });
     arm('H&S: GRAND', (r) => !!r.hold?.grand, { grand: true });
+    arm('H&S: Sasquatch Stomp', (r) => !!r.hold?.respins.some((s) => s.stomp), { stomp: true });
     arm('Free Spins (3 Moons)', (r) => r.fs?.moons === 3, { moons: 3 });
     arm('Free Spins (4 Moons)', (r) => r.fs?.moons === 4, { moons: 4 });
     arm('Free Spins (5 Moons)', (r) => r.fs?.moons === 5, { moons: 5 });

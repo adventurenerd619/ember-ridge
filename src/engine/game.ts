@@ -128,8 +128,11 @@ export function coinsFor(rng: Rng, board: Board): CoinGrid {
 
 export interface HoldRespin {
   /** coins that landed on this respin: [reel, row, coin] */
+  /** coins that landed on this respin: [reel, row, coin] */
   landed: [number, number, Coin][];
-  /** respins left after this one (reset to HOLD_SPIN.respins when a coin lands) */
+  /** Sasquatch Stomp: on a respin with no coin, the coins he shook loose (null = no stomp) */
+  stomp: [number, number, Coin][] | null;
+  /** respins left after this one (reset to HOLD_SPIN.respins when a coin lands or he stomps) */
   left: number;
 }
 export interface HoldSpinResult {
@@ -153,10 +156,10 @@ export const countCoins = (g: CoinGrid) => g.reduce((n, col) => n + col.filter(B
  * Plays Campfire Hold & Spin from the coins on the trigger board. `landBoost` (debug only) raises the
  * land chance so a full grid can be shown on demand.
  */
-export function playHoldSpin(rng: Rng, start: CoinGrid, landBoost = 0): HoldSpinResult {
+export function playHoldSpin(rng: Rng, start: CoinGrid, landBoost = 0, stompBoost = 0): HoldSpinResult {
   const grid: CoinGrid = start.map((c) => c.slice());
   const respins: HoldRespin[] = [];
-  let left = HOLD_SPIN.respins;
+  let left = HOLD_SPIN.respins, stomps = 0;
   const cells = REELS * ROWS;
   while (left > 0 && countCoins(grid) < cells) {
     const locked = countCoins(grid);
@@ -166,8 +169,23 @@ export function playHoldSpin(rng: Rng, start: CoinGrid, landBoost = 0): HoldSpin
       if (grid[r][row]) continue;
       if (rng() < p) { const c = drawCoin(rng); grid[r][row] = c; landed.push([r, row, c]); }
     }
-    left = landed.length ? HOLD_SPIN.respins : left - 1;
-    respins.push({ landed, left });
+    // a respin with no coin: the Sasquatch may stomp 1-3 coins loose into empty spots
+    let stomp: [number, number, Coin][] | null = null;
+    if (!landed.length && stomps < HOLD_SPIN.maxStomps && rng() < Math.min(1, HOLD_SPIN.stompChance + stompBoost)) {
+      stomps++;
+      const empty: [number, number][] = [];
+      for (let r = 0; r < REELS; r++) for (let row = 0; row < ROWS; row++) if (!grid[r][row]) empty.push([r, row]);
+      const n = Math.min(empty.length, pickWeighted(rng, HOLD_SPIN.stompCoins).n);
+      stomp = [];
+      for (let k = 0; k < n; k++) {
+        const [r, row] = empty.splice(Math.floor(rng() * empty.length), 1)[0];
+        const c = drawCoin(rng);
+        grid[r][row] = c;
+        stomp.push([r, row, c]);
+      }
+    }
+    left = landed.length || stomp ? HOLD_SPIN.respins : left - 1;
+    respins.push({ landed, stomp, left });
   }
   const all = grid.flat().filter((c): c is Coin => !!c);
   const coinTotal = all.reduce((s, c) => s + c.value, 0);
@@ -331,6 +349,8 @@ export function playTrail(rng: Rng, order: TrailItem[] = trailOrder(rng)): Trail
 /** Debug: the next spin re-rolls until the event happens (see playSpin). */
 export interface ForceOptions {
   hold?: boolean; grand?: boolean; jackpot?: Exclude<JackpotTier, 'GRAND'>;
+  /** Hold & Spin with at least one Sasquatch Stomp */
+  stomp?: boolean;
   /** Trail Maps on reels 1, 3, 5; with `trail`, the hike is replayed until it matches */
   map?: boolean; trail?: (t: TrailResult) => boolean;
   /** this many Moons (3+) start free spins; star = a Shooting Star on every free spin; retrigger = at least one +5 */
@@ -402,7 +422,7 @@ function spinBoard(rng: Rng, strips: Sym[][]) {
  */
 export function playSpin(rng: Rng, bet: number, force?: ForceOptions | null, strips: Sym[][] = STRIPS): SpinResult {
   let { stops, board, coins } = spinBoard(rng, strips);
-  if (force?.hold || force?.grand || force?.jackpot) {
+  if (force?.hold || force?.grand || force?.jackpot || force?.stomp) {
     for (let i = 0; i < 200000 && countSym(board, SYM.COIN) < HOLD_SPIN.triggerCount; i++) ({ stops, board, coins } = spinBoard(rng, strips));
   }
   if (force?.moons) {
@@ -418,10 +438,11 @@ export function playSpin(rng: Rng, bet: number, force?: ForceOptions | null, str
   const holdTrigger = coinCount >= HOLD_SPIN.triggerCount;
   let hold: HoldSpinResult | null = null;
   if (holdTrigger) {
-    hold = playHoldSpin(rng, coins, force?.grand ? 0.35 : 0);
+    hold = playHoldSpin(rng, coins, force?.grand ? 0.35 : 0, force?.stomp ? 0.5 : 0);
     // debug: replay the feature (same trigger) until it shows the requested result
-    for (let i = 0; i < 20000 && force && ((force.grand && !hold.grand) || (force.jackpot && !hold.jackpots.includes(force.jackpot))); i++) {
-      hold = playHoldSpin(rng, coins, force.grand ? 0.35 : 0);
+    const stomped = (h: HoldSpinResult) => h.respins.some((s) => s.stomp);
+    for (let i = 0; i < 20000 && force && ((force.grand && !hold.grand) || (force.jackpot && !hold.jackpots.includes(force.jackpot)) || (force.stomp && !stomped(hold))); i++) {
+      hold = playHoldSpin(rng, coins, force.grand ? 0.35 : 0, force.stomp ? 0.5 : 0);
     }
   }
   let trail: TrailResult | null = null;

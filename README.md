@@ -103,12 +103,13 @@ All art, music and sound are generated in code for this project.
 
 - **3 or more Ember Coins** anywhere start it (`HOLD_SPIN.triggerCount`). Press SPIN to begin.
 - The coins lock, the reels clear and the campfire roars. **3 respins**; every new coin resets them to 3.
+- **Sasquatch Stomp:** on a respin where no coin lands, the Sasquatch may stomp (`stompChance` 12%, at most once per feature, `maxStomps`). He rears up, roars and slams the ground: the screen shakes and **1–3 Ember Coins** tumble into empty spots, resetting the respins to 3. It happens in about 43% of features.
 - Each empty spot catches a coin with chance `landChance` + `heatPerCoin` × coins already locked (the fire grows as the grid fills).
 - Coins show 1×–15× the bet, or a **MINI 20×**, **MINOR 50×** or **MAJOR 200×** jackpot. Filling all 15 spots adds the **GRAND 1,000×** on top of every coin.
 - The four jackpots are always shown above the reels at the current bet.
 - At the end every coin is counted one at a time into the campfire total.
 
-Simulation (4M spins, seeds 2026 and 99): Hold & Spin returns **22.3–22.6%**, triggers about **1 in 147**, averages **33×**, and fills the grid (GRAND) about once in **850–960 features**.
+Simulation (10M spins, seeds 2026, 11, 12, with the Sasquatch Stomp): Hold & Spin returns **22.4–22.6%**, triggers about **1 in 147**, averages **33×**, and fills the grid (GRAND) about once in **650 features**.
 
 ## Trail Map pick bonus
 
@@ -131,6 +132,19 @@ Simulation (4M spins): Trail Map returns **13.8%**, triggers **1 in 182**, avera
 - Free spins use their own reel strips (`FS_COUNTS`): no Ember Coins or Trail Maps, so nothing else starts inside the feature.
 - A **Total Win** summary closes the feature, then the ridge fades back to dusk.
 
+## The Sasquatch
+
+The mascot is a realistically painted Sasquatch standing at the tree line beside the reels (left side; under the reels on phones), with the campfire on the other side. He is a rig of separate parts (`src/renderer/art/sasquatch.ts`, animated in `scene/mascot.ts`): fur comes from SVG noise filters that pull the outline into shaggy strands and lay long-hair streaks over it, lit by warm firelight on one side and cool dusk on the other.
+
+- Idles: breathing, blinking, a slow head turn; dozes off (with Z's) after 30 seconds without play.
+- Reacts: a nod for small wins, a wave for wins of 5× or more (or a tap), a bouncing cheer when a bonus lands.
+- Stomps in Campfire Hold & Spin (see above).
+
+## Look and feel
+
+- **Realistic materials:** wood grain generated from SVG noise (`ui/materials.ts`) on the HUD rail, the trail sign, the top rail and dialogs; dark glass plaques in brass bezels; bevelled buttons with icons; a glowing ember SPIN orb in a brass ring with circling arrows (they spin while the reels do); jackpots on glass with a light sweep; the WIN plaque glows after a win.
+- **Painted symbols:** every symbol gets thin, soft outlines and a fine paint grain instead of heavy cartoon outlines.
+
 ## Polish
 
 - **Anticipation:** after 2 Full Moons (or Trail Maps on reels 1 and 3), each remaining reel glows amber and slows to a crawl before it lands, with a rising drone.
@@ -141,7 +155,7 @@ Simulation (4M spins): Trail Map returns **13.8%**, triggers **1 in 182**, avera
 
 `npm run sim` plays 10,000,000 spins (all features played to the end) on up to 8 threads and writes `sim-report.txt`. The work is split into 8 seeded chunks, so a report depends only on `--seed`, never on the machine. It fails (exit code 1) if any target is missed: total RTP 95.5–96.5%, hit frequency 27–33%, medium volatility (std dev 5×–15× per spin), each feature's trigger rate, and the 5,000× cap.
 
-Official report (`sim-report.txt`): **50,000,000 spins, seed 2026: 96.29%** (±0.23%), all checks PASS. Four more 10M runs (seeds 2026, 11, 12, 13): 96.11%, 95.93%, 95.81%, 95.99%. Over all 90M spins the RTP is about **96.1%**.
+Official report (`sim-report.txt`, with the Sasquatch Stomp): **50,000,000 spins, seed 2026: 96.30%** (±0.23%), all checks PASS. 10M runs on seeds 2026, 11 and 12: 96.03%, 95.92%, 96.03%.
 
 | Part | RTP | Trigger | Average |
 |---|---|---|---|

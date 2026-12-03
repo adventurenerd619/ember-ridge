@@ -21,6 +21,8 @@ export interface Layout {
   logo: { x: number; y: number; s: number };
   /** campfire base: bottom centre and scale */
   fire: { x: number; y: number; s: number };
+  /** the Sasquatch: middle of the ground under his log, and scale */
+  mascot: { x: number; y: number; s: number };
   /** Trail Map: the map (top-left and scale) and the trail sign (centre) */
   map: { x: number; y: number; s: number };
   sign: { x: number; y: number; s: number };
@@ -37,7 +39,8 @@ function landscape(): Layout {
     reelX: (1920 - REELS_W) / 2, reelY: 248,
     bg: { s: 1, x: 0, y: 0 },
     logo: { x: 960, y: 74, s: 0.64 },
-    fire: { x: 205, y: 812, s: 0.95 },
+    fire: { x: 1600, y: 848, s: 0.82 },
+    mascot: { x: 224, y: 856, s: 0.78 },
     map: { x: 225, y: 214, s: 0.83 },
     sign: { x: 1514, y: 520, s: 1 },
   };
@@ -50,7 +53,8 @@ function portrait(h: number): Layout {
     reelX: (1080 - REELS_W) / 2, reelY: 400,
     bg: { s, x: (1080 - 1920 * s) / 2 + 180, y: h - 1080 * s },
     logo: { x: 540, y: 128, s: 1.0 },
-    fire: { x: 540, y: Math.min(h - 470, 1250), s: 1.05 },
+    fire: { x: 800, y: Math.min(h - 480, 1500), s: 0.95 },
+    mascot: { x: 290, y: Math.min(h - 480, 1500) + 30, s: 0.6 },
     map: { x: 20, y: 372, s: 0.8 },
     sign: { x: 540, y: 1260, s: 1.05 },
   };
