@@ -1,0 +1,17 @@
+Ember Ridge bonus buy pricing: 1,000,000 buys of each feature, seed 2026, 156 s
+
+Campfire Hold & Spin
+  average value     33.49x bet (±0.09x, 95%)   std dev 45.4x   best 1315x
+  price             35x bet  ->  return 95.70% (±0.25%)   PASS
+  price for 96%     34.9x bet
+
+Night-Sky Free Spins
+  average value     48.35x bet (±0.17x, 95%)   std dev 84.9x   best 5000x
+  price             50x bet  ->  return 96.69% (±0.33%)   PASS
+  price for 96%     50.4x bet
+
+Trail Map
+  average value     25.86x bet (±0.04x, 95%)   std dev 19.1x   best 1436x
+  price             27x bet  ->  return 95.77% (±0.14%)   PASS
+  price for 96%     26.9x bet
+

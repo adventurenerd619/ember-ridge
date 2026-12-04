@@ -56,7 +56,8 @@ html, body { margin: 0; height: 100%; background: #070d0b; overflow: hidden; use
 #addModal .hint { min-height: 28px; margin-top: 10px; text-align: center; color: #ff9a7a; }
 #addModal .hint.ok { color: var(--amber); }
 #addModal .btn:disabled { opacity: 0.45; cursor: default; }
-.pad-mode .btn.pad-focus { outline: 3px solid var(--glow); outline-offset: 3px; }
+/* the controller highlight (only while a controller is in use) */
+.pad-mode .pad-focus { outline: 3px solid var(--glow); outline-offset: 4px; box-shadow: 0 0 18px rgba(255,210,122,0.6); }
 .btn.pill { min-width: 150px; height: 72px; border-radius: 36px; font-size: 26px; letter-spacing: 3px; }
 .btn.spin { position: relative; width: 172px; height: 172px; border-radius: 50%; font-size: 46px; letter-spacing: 4px; color: #fff6e0; text-shadow: 0 2px 0 rgba(0,0,0,0.5);
   background: radial-gradient(circle at 42% 34%, #ffd27a, #ff8a2a 40%, #c2400c 75%, #7a2406);
@@ -172,8 +173,8 @@ html, body { margin: 0; height: 100%; background: #070d0b; overflow: hidden; use
 /* Sound menu: under the top rail (above it on phones) */
 #soundMenu { top: 104px; right: 28px; width: 330px; }
 #stage.portrait #soundMenu { top: auto; bottom: 550px; right: 50%; transform: translateX(50%); }
-#soundMenu .sound-switch { font-size: 22px; opacity: 0.75; }
-#soundMenu .sound-switch.on { opacity: 1; }
+.sound-switch { font-size: 22px; opacity: 0.75; }
+.sound-switch.on { opacity: 1; }
 .vol-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; color: var(--cream); font-size: 19px; }
 .vol-row .vol-val { color: var(--amber); font-variant-numeric: tabular-nums; }
 .vol-row input[type=range] { grid-column: 1 / -1; width: 100%; height: 28px; margin: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: pointer; }
@@ -287,3 +288,44 @@ html, body { margin: 0; height: 100%; background: #070d0b; overflow: hidden; use
 .modal { background: linear-gradient(180deg, rgba(20,30,24,0.94), rgba(8,14,11,0.97)), var(--tex-wood-dark) center / 640px 220px; border: none; outline: none; box-shadow: var(--brass-ring), 0 24px 60px rgba(0,0,0,0.8); }
 .pay-card { background: var(--glass); border: none; box-shadow: var(--inset), 0 0 0 1px #8a6a36; }
 #toast { background: linear-gradient(180deg, rgba(26,16,8,0.96), rgba(12,8,4,0.96)); border: none; box-shadow: var(--brass-ring), 0 10px 24px rgba(0,0,0,0.7); }
+
+/* ---------- Buy a Bonus ---------- */
+.btn.pill.buy { min-width: 126px; }
+.btn.pill.buy:disabled { opacity: 0.45; }
+.buy-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 8px; }
+.buy-card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 20px 22px 24px; border-radius: 18px; text-align: center;
+  background: linear-gradient(180deg, rgba(255,210,150,0.1), rgba(0,0,0,0.35)), var(--tex-wood-dark) center / 640px 220px; box-shadow: 0 0 0 2px #0b0604, 0 0 0 4px #8a6a36, 0 12px 24px rgba(0,0,0,0.5); }
+.buy-card img { width: 120px; height: 120px; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.6)); }
+.buy-card h3 { margin: 0; font-size: 32px; letter-spacing: 2px; color: var(--amber); }
+.buy-card p { margin: 0; font-family: var(--body); font-size: 21px; line-height: 1.4; min-height: 150px; }
+.buy-card .cost { font-size: 24px; letter-spacing: 2px; color: var(--glow); }
+.buy-card .price { font-size: 38px; font-weight: bold; color: #fff1d6; text-shadow: 0 2px 0 var(--char); }
+.buy-card .btn { min-width: 220px; font-size: 28px; }
+.buy-card .btn:disabled { opacity: 0.5; }
+#stage.portrait .buy-cards { grid-template-columns: 1fr; gap: 14px; }
+#stage.portrait .buy-card p { min-height: 0; }
+
+/* ---------- Menu & Settings ---------- */
+#settingsModal .modal { width: 860px; }
+#settingsModal h3 { margin: 22px 0 8px; font-size: 24px; letter-spacing: 3px; color: var(--amber); text-transform: uppercase; border-bottom: 1px solid rgba(201,154,74,0.35); padding-bottom: 4px; }
+.menu-row { flex-wrap: wrap; }
+.menu-row .btn { font-size: 24px; min-width: 170px; }
+.sound-box { display: grid; grid-template-columns: 1fr; gap: 8px; align-items: center; }
+.sound-box .sound-switch { grid-column: 1 / -1; justify-self: start; }
+.setting { display: flex; justify-content: space-between; align-items: center; gap: 20px; font-size: 22px; }
+.setting select { font: inherit; font-size: 22px; padding: 6px 12px; border-radius: 10px; border: 2px solid #8a6a36; background: #120a04; color: var(--cream); }
+
+/* ---------- Camp Log (stats) ---------- */
+.sb-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+.sb-top .tabs { margin: 0; flex: 1; justify-content: flex-start; }
+.btn.small { font-size: 20px; padding: 6px 16px; }
+.sb-content { font-family: var(--body); }
+.sb-content h3 { margin: 18px 0 6px; font-family: var(--sign); font-size: 26px; letter-spacing: 2px; color: var(--amber); }
+.sb-content .note { font-size: 18px; opacity: 0.75; margin: 4px 0 10px; }
+table.stats { width: 100%; border-collapse: collapse; font-size: 22px; }
+table.stats td, table.stats th { padding: 7px 12px; border-bottom: 1px solid rgba(201,154,74,0.18); text-align: left; }
+table.stats td:last-child { text-align: right; font-weight: bold; color: #fff1d6; }
+table.stats th { color: var(--amber); font-family: var(--sign); letter-spacing: 1px; }
+table.hall td:last-child { font-weight: normal; font-size: 18px; }
+table.hall td:nth-child(4) { text-align: left; font-weight: normal; }
+.graph svg { display: block; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(201,154,74,0.35); }

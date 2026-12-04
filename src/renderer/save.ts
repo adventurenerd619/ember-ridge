@@ -1,9 +1,12 @@
 import { DEFAULT_BET_INDEX, STARTING_BALANCE, DENOMINATIONS, DEFAULT_DENOM_INDEX, BET_CREDITS } from '../config/math';
 import { kv } from './platform';
+import { newStats, upgradeStats, type StatsBlock } from './stats';
 
 export interface Settings {
   master: number; music: number; amb: number; sfx: number; muted: boolean; turbo: boolean;
   denomIndex: number; moneyMode: 'credits' | 'dollars';
+  /** reduced motion: 'auto' follows the system setting */
+  motion: 'auto' | 'on' | 'off';
 }
 export interface SaveData {
   version: number;
@@ -11,6 +14,10 @@ export interface SaveData {
   balance: number;
   betIndex: number;
   settings: Settings;
+  /** play records: this session (since New session) and all time */
+  session: StatsBlock;
+  allTime: StatsBlock;
+  sessionStart: string;
 }
 
 const KEY = 'ember-save';
@@ -35,7 +42,10 @@ export function defaultSave(): SaveData {
     version: 1,
     balance: STARTING_BALANCE,
     betIndex: DEFAULT_BET_INDEX,
-    settings: { master: 0.8, music: 0.5, amb: 0.7, sfx: 0.8, muted: false, turbo: false, denomIndex: DEFAULT_DENOM_INDEX, moneyMode: 'credits' },
+    settings: { master: 0.8, music: 0.5, amb: 0.7, sfx: 0.8, muted: false, turbo: false, denomIndex: DEFAULT_DENOM_INDEX, moneyMode: 'credits', motion: 'auto' },
+    session: newStats(STARTING_BALANCE),
+    allTime: newStats(STARTING_BALANCE),
+    sessionStart: new Date().toISOString(),
   };
 }
 
@@ -72,6 +82,11 @@ export async function loadSave(): Promise<SaveData> {
     if (out.settings.moneyMode !== 'dollars') out.settings.moneyMode = 'credits';
     if (!(out.betIndex >= 0 && out.betIndex < BET_CREDITS.length)) out.betIndex = DEFAULT_BET_INDEX;
     if (!Number.isFinite(out.balance) || out.balance < 0) out.balance = STARTING_BALANCE;
+    if (!['auto', 'on', 'off'].includes(out.settings.motion)) out.settings.motion = 'auto';
+    // saves from before the stats book start fresh records from the current balance
+    out.session = upgradeStats(s.session, out.balance);
+    out.allTime = upgradeStats(s.allTime, out.balance);
+    if (typeof out.sessionStart !== 'string') out.sessionStart = new Date().toISOString();
     return out;
   } catch {
     loadStatus = 'reset';

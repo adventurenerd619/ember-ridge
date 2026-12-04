@@ -2,6 +2,7 @@ import { Container, Sprite } from 'pixi.js';
 import { TEX } from '../art/textures';
 import { BULBS } from '../art/svg';
 import { L } from '../layout';
+import { particles } from '../motion';
 
 interface Particle { s: Sprite; vx: number; vy: number; life: number; max: number; wob: number }
 
@@ -15,6 +16,7 @@ export class EmberField extends Container {
   size = 1;
   constructor(private tex = TEX.ember) { super(); }
   spawn(n = 1, x = 0, y = 0, burst = false) {
+    n = particles(n);
     for (let i = 0; i < n; i++) {
       const s = new Sprite(this.tex);
       s.anchor.set(0.5);

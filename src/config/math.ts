@@ -74,6 +74,16 @@ export const STARTING_BALANCE = 100;
 export const ADD_FUNDS_OPTIONS = [100, 500, 1000];
 export const ADD_FUNDS_MAX = 1000;
 
+// ---------- Bonus buy ----------
+/**
+ * Price of each feature in x bet. A bought feature starts from a real triggering board (see
+ * playBonusBuy), so its value is the average natural trigger; prices are set from `npm run sim:buy`
+ * so every buy returns about the same as the base game.
+ */
+export const BONUS_BUY = { hold: 35, fs: 50, trail: 27 };
+/** target return of a bought feature: whole-number prices land each buy within 95.5%-97% (see sim-buy-report.txt) */
+export const BUY_RTP = { min: 0.955, max: 0.97 };
+
 // ---------- Reel strips ----------
 /**
  * Symbol counts per reel (order = symbol ids 0..12). Strips are built deterministically

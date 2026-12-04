@@ -7,7 +7,7 @@
  * All win values inside the engine are in x bet; `amount` fields are x bet * bet.
  */
 import {
-  SYM, PAYTABLE, PAYLINES, REELS, ROWS, BASE_COUNTS, STRIP_SEED, SPECIAL_GAP, COIN_STACK, COIN_VALUES, MAX_WIN_X, HOLD_SPIN, JACKPOTS, TRAIL, FREE_SPINS, FS_COUNTS,
+  SYM, PAYTABLE, PAYLINES, REELS, ROWS, BASE_COUNTS, STRIP_SEED, SPECIAL_GAP, COIN_STACK, COIN_VALUES, MAX_WIN_X, HOLD_SPIN, JACKPOTS, TRAIL, FREE_SPINS, FS_COUNTS, BONUS_BUY,
   type Sym, type JackpotTier,
 } from '../config/math';
 import { makeRng, pickWeighted, type Rng } from './rng';
@@ -359,7 +359,10 @@ export interface ForceOptions {
 
 export interface SpinResult {
   bet: number;
+  /** what it cost: the bet, or the bonus-buy price */
   cost: number;
+  /** the feature bought (null for a paid spin) */
+  bought: BuyKind | null;
   stops: number[];
   board: Board;
   coins: CoinGrid;
@@ -421,6 +424,33 @@ function spinBoard(rng: Rng, strips: Sym[][]) {
  * `force` (debug) re-rolls the board until the requested event happens.
  */
 export function playSpin(rng: Rng, bet: number, force?: ForceOptions | null, strips: Sym[][] = STRIPS): SpinResult {
+  return settleBoard(rng, bet, bet, null, findBoard(rng, force, strips), force);
+}
+
+// ======================= bonus buy =======================
+
+/** The features that can be bought, and what each costs in x bet (priced by `npm run sim:buy`). */
+export type BuyKind = 'hold' | 'fs' | 'trail';
+export const buyCost = (kind: BuyKind, bet: number) => money(BONUS_BUY[kind], bet);
+const triggers: Record<BuyKind, (b: Board) => boolean> = {
+  hold: (b) => countSym(b, SYM.COIN) >= HOLD_SPIN.triggerCount,
+  fs: (b) => countSym(b, SYM.MOON) >= 3,
+  trail: (b) => mapsOn(b),
+};
+
+/**
+ * A bought feature: base-game boards are drawn until one starts the feature, and that board is
+ * settled exactly like a paid spin (its line wins and anything else it starts are paid too). So a
+ * bought feature is a natural trigger, chosen for you; it costs BONUS_BUY[kind] x bet instead of the bet.
+ */
+export function playBonusBuy(rng: Rng, bet: number, kind: BuyKind, force?: ForceOptions | null): SpinResult {
+  let found = spinBoard(rng, STRIPS);
+  for (let i = 0; i < 5000000 && !triggers[kind](found.board); i++) found = spinBoard(rng, STRIPS);
+  return settleBoard(rng, bet, buyCost(kind, bet), kind, found, force);
+}
+
+/** A base-game board; `force` (debug) re-rolls it until the requested trigger shows. */
+function findBoard(rng: Rng, force: ForceOptions | null | undefined, strips: Sym[][]) {
   let { stops, board, coins } = spinBoard(rng, strips);
   if (force?.hold || force?.grand || force?.jackpot || force?.stomp) {
     for (let i = 0; i < 200000 && countSym(board, SYM.COIN) < HOLD_SPIN.triggerCount; i++) ({ stops, board, coins } = spinBoard(rng, strips));
@@ -432,6 +462,12 @@ export function playSpin(rng: Rng, bet: number, force?: ForceOptions | null, str
   if (force?.map) {
     for (let i = 0; i < 200000 && !mapsOn(board); i++) ({ stops, board, coins } = spinBoard(rng, strips));
   }
+  return { stops, board, coins };
+}
+
+/** Pays a board: its line wins, then every feature it starts, played to the end. */
+function settleBoard(rng: Rng, bet: number, cost: number, bought: BuyKind | null,
+  { stops, board, coins }: { stops: number[]; board: Board; coins: CoinGrid }, force?: ForceOptions | null): SpinResult {
   const lines = evalLines(board);
   const lineWin = lines.reduce((s, w) => s + w.pay, 0);
   const coinCount = countSym(board, SYM.COIN);
@@ -455,7 +491,7 @@ export function playSpin(rng: Rng, bet: number, force?: ForceOptions | null, str
   const raw = lineWin + (hold ? hold.win : 0) + (trail ? trail.win : 0) + (fs ? fs.win : 0);
   const winX = Math.min(MAX_WIN_X, raw);
   return {
-    bet, cost: bet, stops, board, coins, lines, lineWin, winX, amount: money(winX, bet),
+    bet, cost, bought, stops, board, coins, lines, lineWin, winX, amount: money(winX, bet),
     moons,
     maps: mapsOn(board),
     coinCount, holdTrigger, hold, trail, fs, capped: raw > MAX_WIN_X,

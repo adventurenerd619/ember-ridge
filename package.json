@@ -14,6 +14,7 @@
     "typecheck": "tsc -p .",
     "test": "tsx --test tests/*.test.ts",
     "sim": "tsx scripts/simulate.ts",
+    "sim:buy": "tsx scripts/sim-buy.ts",
     "strips": "tsx scripts/strips.ts",
     "icon": "electron scripts/make-icon.cjs",
     "icon:android": "electron scripts/make-icon.cjs --android",

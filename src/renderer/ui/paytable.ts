@@ -83,6 +83,8 @@ export class Paytable {
         h('li', {}, `The most one spin can win, features included, is ${MAX_WIN_X.toLocaleString()}× the bet.`),
         h('li', {}, 'Autoplay stops on any bonus. Turbo speeds up the reels and animations; it does not change the odds.'),
         h('li', {}, 'Credits or dollars: the denomination sets what one credit is worth. It changes the bet size, never the odds.'),
+        h('li', {}, 'Buy a Bonus (BUY): Campfire Hold & Spin, Night-Sky Free Spins or the Trail Map for a set price. A bought feature starts from a real triggering spin, so it plays and pays exactly like one that lands by itself.'),
+        h('li', {}, 'The Camp Log (the chart button) keeps your records for this session and for all time. Menu & Settings has the sound levels and a reduced-motion option.'),
         h('li', {}, 'Out of play money? Press + Add on the balance for more (up to $1,000 at a time), or Reset to start again.'),
         h('li', {}, 'Play money only. Nothing in this game has cash value.')),
     );

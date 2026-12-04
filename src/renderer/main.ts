@@ -24,7 +24,10 @@ import { Audio } from './audio';
 import { loadSave, writeSave, loadStatus, type SaveData } from './save';
 import * as platform from './platform';
 import { GamepadInput, PAD } from './gamepad';
-import { playSpin, STRIPS, FS_STRIPS, countCoins, anticipation, type SpinResult, type ForceOptions } from '../engine/game';
+import { playSpin, playBonusBuy, buyCost, STRIPS, FS_STRIPS, countCoins, anticipation, type SpinResult, type ForceOptions, type BuyKind } from '../engine/game';
+import { StatsBook } from './ui/statsBook';
+import { newStats, recordResult, BUY_NAMES } from './stats';
+import { motion, setMotion } from './motion';
 import { makeGameRng } from '../engine/rng';
 import { BET_CREDITS, DENOMINATIONS, STARTING_BALANCE, ADD_FUNDS_OPTIONS, ADD_FUNDS_MAX, SYM, SYMBOL_NAMES, WIN_TIERS, REELS, HOLD_SPIN, JACKPOTS, JACKPOT_TIERS, FREE_SPINS, type JackpotTier } from '../config/math';
 
@@ -77,6 +80,13 @@ class Game {
   /** the Trail Map is waiting for the player to pick a spot */
   pickWaiter: ((i: number) => void) | null = null;
 
+  /** the Camp Log (stats) */
+  book!: StatsBook;
+  /** the control the D-pad has highlighted in an open panel or menu */
+  padCursor: HTMLElement | null = null;
+  /** last time the player did anything (time played only counts while someone is playing) */
+  lastInput = Date.now();
+
   get bet() { return BET_CREDITS[this.save.betIndex] * DENOMINATIONS[this.save.settings.denomIndex]; }
   get turbo() { return this.save.settings.turbo; }
 
@@ -108,6 +118,15 @@ class Game {
     this.hud = buildHud(ui);
     this.paytable = new Paytable(() => this.bet, () => this.audio.click());
     ui.append(this.paytable.modal.bg);
+    this.book = new StatsBook((m) => this.save[m], () => `This session: since ${new Date(this.save.sessionStart).toLocaleString()}`, () => this.askResetStats(), () => this.audio.click());
+    ui.append(this.book.modal.bg);
+    setMotion(this.save.settings.motion);
+    // time played: counted in 5-second steps while the game is visible and someone has played in the last 2 minutes
+    setInterval(() => {
+      if (document.hidden || Date.now() - this.lastInput > 120000) return;
+      this.save.session.timeMs += 5000; this.save.allTime.timeMs += 5000;
+    }, 5000);
+    for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, () => (this.lastInput = Date.now()), true);
     this.wireUi();
     this.buildDebug();
     // dev builds only: lets test scripts look inside the game
@@ -122,7 +141,7 @@ class Game {
       () => { if (platform.isNative && this.audioStarted) this.audio.resume(); },
     );
     // controllers (Steam Deck, Xbox / PlayStation pads, Android controllers) and the Android back button
-    this.pad = new GamepadInput((b) => this.onPad(b), () => this.toast('Controller connected. A: spin / pick / OK · B: back · X: autoplay · Y: rules · D-pad: bet · LB/RB: credit value · LT: credits/$ · RT: turbo · View: sound', 7000));
+    this.pad = new GamepadInput((b) => this.onPad(b), () => this.toast('Controller connected. A: spin / pick / OK · B: back · X: autoplay · Y: buy a bonus · Start: menu · D-pad: bet · LB/RB: credit value · LT: credits/$ · RT: turbo · View: sound', 7000));
     this.app.ticker.add(() => this.pad.poll(performance.now()));
     platform.onBackButton(() => this.onBack());
     if (!platform.canToggleFullscreen()) this.hud.btnFull.style.display = 'none';
@@ -245,6 +264,22 @@ class Game {
   wireUi() {
     const hd = this.hud;
     hd.spinBtn.onclick = () => this.onSpinPress();
+    hd.btnStats.onclick = () => { this.audio.click(); this.closeMenus(); this.openStats(); };
+    hd.btnMenu.onclick = () => { this.audio.click(); this.closeMenus(); this.openSettings(); };
+    hd.buyBtn.onclick = () => { this.audio.click(); this.closeMenus(); this.openBuy(); };
+    (Object.keys(hd.buyCards) as BuyKind[]).forEach((k) => (hd.buyCards[k].btn.onclick = () => this.buyFeature(k)));
+    hd.menuRules.onclick = () => { this.audio.click(); hd.settings.close(); this.openRules(); };
+    hd.menuStats.onclick = () => { this.audio.click(); hd.settings.close(); this.openStats(); };
+    hd.menuFunds.onclick = () => { this.audio.click(); hd.settings.close(); this.openAddFunds(); };
+    hd.menuFull.onclick = () => { this.audio.click(); platform.toggleFullscreen(); };
+    hd.motionSel.onchange = () => {
+      this.save.settings.motion = hd.motionSel.value as 'auto' | 'on' | 'off';
+      setMotion(this.save.settings.motion);
+      writeSave(this.save);
+    };
+    hd.btnNewSession.onclick = () => { this.audio.click(); this.newSession(); };
+    hd.btnResetStats.onclick = () => { this.audio.click(); this.askResetStats(); };
+    if (!platform.canToggleFullscreen()) hd.menuFull.style.display = 'none';
     hd.betMinus.onclick = () => this.changeBet(-1);
     hd.betPlus.onclick = () => this.changeBet(1);
     hd.turboBtn.onclick = () => {
@@ -260,7 +295,7 @@ class Game {
       this.closeMenus();
       if (open) this.openSoundMenu();
     };
-    hd.btnInfo.onclick = () => { this.audio.click(); this.closeMenus(); this.paytable.open(); };
+    hd.btnInfo.onclick = () => { this.audio.click(); this.closeMenus(); this.openRules(); };
     hd.btnFull.onclick = () => { this.audio.click(); platform.toggleFullscreen(); };
     hd.btnMoney.onclick = () => {
       this.audio.click();
@@ -308,7 +343,7 @@ class Game {
       if (!t.closest('.popmenu') && !t.closest('#hud') && !t.closest('#topbar')) this.closeMenus();
     });
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { this.closeMenus(); this.paytable.modal.close(); hd.confirm.close(); hd.addFunds.close(); return; }
+      if (e.key === 'Escape') { this.closeMenus(); for (const m of this.modals()) m.close(); this.setPadCursor(null); return; }
       if (e.ctrlKey && (e.key === 'd' || e.key === 'D')) {
         e.preventDefault();
         if (platform.debugAllowed) hd.debug.classList.toggle('open');
@@ -323,10 +358,67 @@ class Game {
   }
 
   fmtStart() { return fmt(STARTING_BALANCE) + (money.mode === 'credits' ? ' credits' : ''); }
-  anyModalOpen() { return this.paytable.modal.isOpen() || this.hud.confirm.isOpen() || this.hud.addFunds.isOpen(); }
+  /** Every dialog, the one most likely on top first. */
+  modals() { const hd = this.hud; return [hd.confirm, hd.addFunds, hd.buy, this.book.modal, this.paytable.modal, hd.settings]; }
+  anyModalOpen() { return this.modals().some((m) => m.isOpen()); }
+
+  // ======================= Rules, Camp Log, Menu & Settings =======================
+  openRules() { this.paytable.open(); this.setPadCursor(null); }
+  openStats() { this.book.open(); this.setPadCursor(this.book.tabs[this.book.tab]); }
+  /** Menu & Settings: shortcuts, sound, motion and the Camp Log buttons. */
+  openSettings() {
+    const hd = this.hud;
+    this.buildSoundControls(hd.soundBox);
+    hd.motionSel.value = this.save.settings.motion;
+    hd.settings.open();
+    this.setPadCursor(hd.menuRules);
+  }
+  newSession() {
+    this.save.session = newStats(this.save.balance);
+    this.save.sessionStart = new Date().toISOString();
+    writeSave(this.save, true);
+    if (this.book.isOpen()) this.book.render();
+    this.toast('New session started. All-time records are kept.');
+  }
+  askResetStats() {
+    this.confirm('Reset every record in the Camp Log, this session and all time? Your balance is kept.', () => {
+      this.save.session = newStats(this.save.balance);
+      this.save.allTime = newStats(this.save.balance);
+      this.save.sessionStart = new Date().toISOString();
+      writeSave(this.save, true);
+      if (this.book.isOpen()) this.book.render();
+      this.toast('All stats reset.');
+    });
+  }
+
+  // ======================= bonus buy =======================
+  /** Buy a Bonus: each feature's price at the current bet; ones the balance can't cover are shown but locked. */
+  openBuy() {
+    const hd = this.hud;
+    if (this.busy || this.autoLeft) { this.toast('Finish the current spin first.'); return; }
+    const unit = money.mode === 'credits' ? ' credits' : '';
+    let first: HTMLElement | null = null;
+    for (const k of Object.keys(hd.buyCards) as BuyKind[]) {
+      const c = hd.buyCards[k], cost = buyCost(k, this.bet), ok = this.save.balance >= cost - 1e-9;
+      c.price.textContent = fmt(cost) + unit;
+      c.btn.disabled = !ok;
+      c.btn.textContent = ok ? 'BUY' : 'Not enough';
+      if (ok && !first) first = c.btn;
+    }
+    hd.buy.open();
+    this.setPadCursor(first);
+  }
+  buyFeature(kind: BuyKind) {
+    const hd = this.hud;
+    if (this.busy || this.autoLeft) return;
+    if (this.save.balance < buyCost(kind, this.bet) - 1e-9) { this.toast('Not enough play money for this bonus.'); return; }
+    this.audio.click();
+    hd.buy.close();
+    this.setPadCursor(null);
+    void this.spin(kind);
+  }
 
   // ======================= Add Play Money =======================
-  private addPad = 0;
   /** Opens the Add Play Money dialog, its amounts in credits or dollars to match the money toggle. */
   openAddFunds() {
     const hd = this.hud, credits = money.mode === 'credits';
@@ -335,10 +427,9 @@ class Game {
     hd.addInput.value = '';
     hd.addInput.placeholder = 'e.g. ' + (credits ? fmt(25) : '25.00');
     hd.addNote.textContent = `Up to ${fmt(ADD_FUNDS_MAX)}${credits ? ' credits' : ''} per add.`;
-    this.addPad = 0;
-    this.markAddPad();
     this.updateAddHint();
     hd.addFunds.open();
+    this.setPadCursor(hd.addPresets[0]);
   }
   /** The amount typed into the dialog, in dollars, or why it can't be added. */
   parseAddAmount(): number | string {
@@ -372,6 +463,7 @@ class Game {
     if (this.busy) { this.toast('Finish the spin first, then add play money.'); return; }
     this.save.balance = Math.round((this.save.balance + n) * 1e6) / 1e6;
     this.shownBalance = this.save.balance;
+    for (const b of [this.save.session, this.save.allTime]) b.fundsAdded = Math.round((b.fundsAdded + n) * 1e6) / 1e6;
     writeSave(this.save, true);
     this.hud.addFunds.close();
     this.audio.respinReset();
@@ -380,8 +472,6 @@ class Game {
     this.toast(`Added ${shown} of play money.`);
     this.setMessage(`Added ${shown}. Good luck on the ridge!`);
   }
-  /** Controller: the highlighted quick amount in the dialog. */
-  markAddPad() { this.hud.addPresets.forEach((b, i) => b.classList.toggle('pad-focus', i === this.addPad)); }
   closeMenus() { for (const m of [this.hud.autoMenu, this.hud.denomMenu, this.hud.soundMenu]) m.classList.remove('open'); }
   /** Sound on / off (the Sound menu's switch, the controller's View button). */
   toggleMute() {
@@ -393,9 +483,17 @@ class Game {
   }
   /** The Sound menu: a mute switch and four level sliders, saved as they move. */
   openSoundMenu() {
-    const m = this.hud.soundMenu, s = this.save.settings;
+    const m = this.hud.soundMenu;
     m.replaceChildren();
     m.append(Object.assign(document.createElement('div'), { className: 'pm-title', textContent: 'Sound' }));
+    this.buildSoundControls(m);
+    m.classList.add('open');
+    this.setPadCursor(m.querySelector('button'));
+  }
+  /** The Sound on / off switch and the four level sliders, saved as they move. */
+  buildSoundControls(m: HTMLElement) {
+    const s = this.save.settings;
+    if (m !== this.hud.soundMenu) m.replaceChildren();
     const sw = document.createElement('button');
     const label = () => { sw.className = 'btn sound-switch' + (s.muted ? '' : ' on'); sw.textContent = s.muted ? 'Sound off' : 'Sound on'; };
     sw.onclick = () => { this.toggleMute(); label(); };
@@ -421,34 +519,117 @@ class Game {
       row.append(nm, val, input);
       m.append(row);
     }
-    m.classList.add('open');
   }
 
   // ======================= controller & back button =======================
 
   /** One controller button press (standard layout, see gamepad.ts). */
+  setPadCursor(el: HTMLElement | null) {
+    this.padCursor?.classList.remove('pad-focus');
+    this.padCursor = el;
+    el?.classList.add('pad-focus');
+    el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  }
+  /** The open dialog or menu the D-pad works in. */
+  padScope(): HTMLElement | null {
+    const open = this.modals().find((m) => m.isOpen());
+    if (open) return open.bg;
+    return [this.hud.soundMenu, this.hud.autoMenu, this.hud.denomMenu].find((m) => m.classList.contains('open')) ?? null;
+  }
+  /** Controls the D-pad can move between (a dialog's close button is left out: B closes). */
+  padTargets(): HTMLElement[] {
+    const scope = this.padScope();
+    if (!scope) return [];
+    return Array.from(scope.querySelectorAll<HTMLElement>('button, input, select'))
+      .filter((e) => e.offsetParent !== null && !(e as HTMLButtonElement).disabled && !e.matches('.modal > .x'));
+  }
+  /**
+   * Moves the highlight to the nearest control in the pressed direction, so card rows, button rows
+   * and tab strips work the way they look. With nothing that way a long dialog scrolls; otherwise
+   * the highlight wraps round.
+   */
+  padMove(targets: HTMLElement[], cur: HTMLElement | null, b: number) {
+    if (!cur) { this.setPadCursor(targets[0]); return; }
+    const dx = b === PAD.RIGHT ? 1 : b === PAD.LEFT ? -1 : 0, dy = b === PAD.DOWN ? 1 : b === PAD.UP ? -1 : 0;
+    const c = cur.getBoundingClientRect(), cx = c.left + c.width / 2, cy = c.top + c.height / 2;
+    const cands: { t: HTMLElement; gap: number; across: number }[] = [];
+    for (const t of targets) {
+      if (t === cur) continue;
+      const r = t.getBoundingClientRect(), tx = r.left + r.width / 2, ty = r.top + r.height / 2;
+      const along = dx ? (tx - cx) * dx : (ty - cy) * dy;
+      const gap = dx ? (dx > 0 ? r.left - c.right : c.left - r.right) : (dy > 0 ? r.top - c.bottom : c.top - r.bottom);
+      if (along <= 0 || gap < -Math.min(c.width, c.height) * 0.25) continue;
+      cands.push({ t, gap: Math.max(0, gap), across: dx ? Math.abs(ty - cy) : Math.abs(tx - cx) });
+    }
+    const near = Math.min(...cands.map((k) => k.gap));
+    let best: HTMLElement | null = null, bestAcross = Infinity;
+    for (const k of cands) if (k.gap <= near + 16 && k.across < bestAcross) { bestAcross = k.across; best = k.t; }
+    if (best) { this.setPadCursor(best); this.audio.click(); return; }
+    const scroller = this.padScope()?.querySelector<HTMLElement>('.modal');
+    if (dy && scroller && scroller.scrollHeight > scroller.clientHeight + 2) {
+      const before = scroller.scrollTop;
+      scroller.scrollTop += dy * 220;
+      if (scroller.scrollTop !== before) return;
+    }
+    let wrap: HTMLElement | null = null, far = 0;
+    for (const t of targets) {
+      if (t === cur) continue;
+      const r = t.getBoundingClientRect();
+      const back = dx ? (dx > 0 ? c.left - r.right : r.left - c.right) : (dy > 0 ? c.top - r.bottom : r.top - c.bottom);
+      const across = dx ? Math.abs(r.top + r.height / 2 - cy) : Math.abs(r.left + r.width / 2 - cx);
+      const d = back - across * 2;
+      if (back > 0 && d > far) { far = d; wrap = t; }
+    }
+    if (wrap) { this.setPadCursor(wrap); this.audio.click(); }
+  }
+  /** Closes the top dialog (or an open menu). */
+  closeTop(): boolean {
+    for (const m of this.modals()) if (m.isOpen()) { m.close(); this.setPadCursor(null); return true; }
+    if (this.padScope()) { this.closeMenus(); this.setPadCursor(null); return true; }
+    return false;
+  }
+
+  /** One controller button press (standard layout, see gamepad.ts). */
   onPad(b: number) {
-    const hd = this.hud;
+    this.lastInput = Date.now();
     document.body.classList.add('pad-mode'); // controller highlights show until the mouse or a finger is used
-    const rules = this.paytable.modal.isOpen();
-    if (hd.addFunds.isOpen()) {
-      if (b === PAD.LEFT || b === PAD.RIGHT) { this.addPad = (this.addPad + (b === PAD.LEFT ? 2 : 1)) % 3; this.markAddPad(); this.audio.click(); }
-      else if (b === PAD.A) hd.addPresets[this.addPad].click();
-      else if (b === PAD.B) hd.addFunds.close();
+    // Start opens Menu & Settings, and closes whatever is open
+    if (b === PAD.START) {
+      if (this.padScope()) this.closeTop();
+      else if (!this.busy || this.pressWaiter) { this.audio.click(); this.closeMenus(); this.openSettings(); }
       return;
     }
-    if (hd.confirm.isOpen()) {
-      if (b === PAD.A) hd.confirmYes.click();
-      else if (b === PAD.B) hd.confirm.close();
-      return;
-    }
-    if (rules) {
-      // in the rules: tabs with left/right or the bumpers, scroll with up/down, close with B / Y / Start
-      const n = this.paytable.pageCount;
-      if (b === PAD.LEFT || b === PAD.LB) { this.audio.click(); this.paytable.show((this.paytable.page + n - 1) % n); }
-      else if (b === PAD.RIGHT || b === PAD.RB) { this.audio.click(); this.paytable.show((this.paytable.page + 1) % n); }
-      else if (b === PAD.UP || b === PAD.DOWN) this.paytable.modal.modal.scrollBy({ top: b === PAD.UP ? -240 : 240, behavior: 'smooth' });
-      else if (b === PAD.B || b === PAD.Y || b === PAD.START || b === PAD.A) { this.audio.click(); this.paytable.modal.close(); }
+    if (this.padScope()) {
+      const targets = this.padTargets();
+      const cur = this.padCursor && targets.includes(this.padCursor) ? this.padCursor : null;
+      // a highlighted slider moves with left / right
+      if (cur instanceof HTMLInputElement && cur.type === 'range' && (b === PAD.LEFT || b === PAD.RIGHT)) {
+        const step = Number(cur.step) || 1;
+        cur.value = String(Math.max(Number(cur.min), Math.min(Number(cur.max), Number(cur.value) + (b === PAD.RIGHT ? step : -step))));
+        cur.dispatchEvent(new Event('input'));
+        cur.dispatchEvent(new Event('change'));
+        return;
+      }
+      // Rules and the Camp Log: LB / RB turn the page; LT / RT switch the Camp Log between this session and all time
+      if (this.paytable.modal.isOpen() && (b === PAD.LB || b === PAD.RB)) {
+        const n = this.paytable.pageCount;
+        this.paytable.show((this.paytable.page + (b === PAD.RB ? 1 : n - 1)) % n); this.audio.click(); return;
+      }
+      if (this.book.isOpen() && (b === PAD.LB || b === PAD.RB)) {
+        const n = this.book.tabs.length;
+        this.book.tab = (this.book.tab + (b === PAD.RB ? 1 : n - 1)) % n; this.book.render(); this.setPadCursor(this.book.tabs[this.book.tab]); this.audio.click(); return;
+      }
+      if (this.book.isOpen() && (b === PAD.LT || b === PAD.RT)) { this.book.modeBtn.click(); return; }
+      if (b === PAD.UP || b === PAD.DOWN || b === PAD.LEFT || b === PAD.RIGHT) {
+        if (targets.length) this.padMove(targets, cur, b);
+        else this.padScope()?.querySelector<HTMLElement>('.modal')?.scrollBy({ top: b === PAD.UP ? -240 : 240, behavior: 'smooth' });
+      } else if (b === PAD.A) {
+        const el = cur ?? targets[0];
+        if (!el) { this.closeTop(); return; }
+        if (el instanceof HTMLSelectElement) { el.selectedIndex = (el.selectedIndex + 1) % el.options.length; el.dispatchEvent(new Event('change')); this.audio.click(); }
+        else if (el instanceof HTMLInputElement && el.type === 'text') el.focus(); // brings up the on-screen keyboard on devices
+        else if (!(el instanceof HTMLInputElement)) el.click();
+      } else if (b === PAD.B || b === PAD.Y) { this.audio.click(); this.closeTop(); }
       return;
     }
     switch (b) {
@@ -459,7 +640,7 @@ class Game {
         if (this.autoLeft) this.stopAuto('Autoplay stopped.');
         else if (!this.busy) { this.closeMenus(); this.startAuto(25); }
         break;
-      case PAD.Y: case PAD.START: if (!this.pickWaiter) { this.audio.click(); this.closeMenus(); this.paytable.open(); } break;
+      case PAD.Y: if (!this.busy) { this.audio.click(); this.openBuy(); } break;
       case PAD.LEFT: this.changeBet(-1); break;
       case PAD.RIGHT: this.changeBet(1); break;
       case PAD.LB: case PAD.RB: {
@@ -483,11 +664,7 @@ class Game {
 
   /** Back (controller B or the Android back button): close what is open, stop autoplay, skip ahead, or leave. */
   onBack() {
-    const hd = this.hud;
-    if (hd.addFunds.isOpen()) { hd.addFunds.close(); return; }
-    if (hd.confirm.isOpen()) { hd.confirm.close(); return; }
-    if (this.paytable.modal.isOpen()) { this.paytable.modal.close(); return; }
-    if ([hd.autoMenu, hd.denomMenu, hd.soundMenu].some((m) => m.classList.contains('open'))) { this.closeMenus(); return; }
+    if (this.closeTop()) return;
     if (this.autoLeft) { this.stopAuto('Autoplay stopped.'); return; }
     if (this.busy) { this.skipper?.skip(); return; }
     platform.minimize();
@@ -506,6 +683,7 @@ class Game {
     }
     m.append(Object.assign(document.createElement('div'), { className: 'pm-note', textContent: 'Stops on any bonus.' }));
     m.classList.add('open');
+    this.setPadCursor(m.querySelector('button'));
   }
   openDenomMenu() {
     const m = this.hud.denomMenu;
@@ -528,11 +706,13 @@ class Game {
     m.classList.add('open');
   }
 
+  /** Asks a yes / no question; the controller highlight starts on Yes. */
   confirm(text: string, yes: () => void) {
     const hd = this.hud;
     hd.confirmText.textContent = text;
-    hd.confirmYes.onclick = () => { this.audio.click(); hd.confirm.close(); yes(); };
+    hd.confirmYes.onclick = () => { this.audio.click(); hd.confirm.close(); this.setPadCursor(null); yes(); };
     hd.confirm.open();
+    this.setPadCursor(hd.confirmYes);
   }
 
   changeBet(d: number) {
@@ -559,7 +739,7 @@ class Game {
     hd.autoBtn.classList.toggle('on', !!this.autoLeft);
     hd.spinBtn.classList.toggle('busy', this.busy);
     const locked = this.busy || !!this.autoLeft;
-    for (const b of [hd.betMinus, hd.betPlus, hd.btnDenom, hd.btnReset]) b.disabled = locked;
+    for (const b of [hd.betMinus, hd.betPlus, hd.btnDenom, hd.btnReset, hd.buyBtn]) b.disabled = locked;
     hd.betMinus.disabled ||= this.save.betIndex === 0;
     hd.betPlus.disabled ||= this.save.betIndex === BET_CREDITS.length - 1;
     this.reels?.refreshCoins();
@@ -612,31 +792,36 @@ class Game {
     if (!this.anyModalOpen()) this.openAddFunds();
   }
 
-  async spin() {
+  async spin(buy: BuyKind | null = null) {
     if (this.busy) return;
-    if (this.save.balance < this.bet - 1e-9) { this.noFunds(); return; }
+    const bet = this.bet;
+    if (this.save.balance < (buy ? buyCost(buy, bet) : bet) - 1e-9) { this.noFunds(); return; }
+    if (buy && this.autoLeft) this.stopAuto();
     this.busy = true;
     this.lineToken++;
-    const bet = this.bet;
-    // settle first: the bet is taken and the whole win credited and saved before anything animates
-    let r = playSpin(this.rng, bet, this.force?.opts);
-    if (this.force) {
+    // settle first: the cost is taken and the whole win credited, recorded and saved before anything animates
+    const forced = !!this.force;
+    let r = buy ? playBonusBuy(this.rng, bet, buy) : playSpin(this.rng, bet, this.force?.opts);
+    if (this.force && !buy) {
       // debug: re-roll until the armed event happens
       for (let i = 0; i < 500000 && !this.force.test(r); i++) r = playSpin(this.rng, bet, this.force.opts);
       this.toast(`Debug: forced ${this.force.name}`, 1800);
       this.force = null;
       this.hud.debug.querySelectorAll('.armed').forEach((b) => b.classList.remove('armed'));
     }
-    this.save.balance = Math.round((this.save.balance - bet + r.amount) * 1e6) / 1e6;
+    this.save.balance = Math.round((this.save.balance - r.cost + r.amount) * 1e6) / 1e6;
+    // forced debug spins are left out of the Camp Log (only counted as debug actions)
+    if (forced) { this.save.session.debugActions++; this.save.allTime.debugActions++; }
+    else for (const blk of [this.save.session, this.save.allTime]) recordResult(blk, r, this.save.balance);
     writeSave(this.save, true);
-    this.shownBalance -= bet;
+    this.shownBalance -= r.cost;
     if (this.autoLeft) this.autoLeft--;
     this.refreshAll();
     this.hud.win.textContent = '';
     this.hud.win.parentElement!.classList.remove('lit');
     this.winShown = 0;
     this.hud.winLabel.textContent = 'WIN';
-    this.setMessage(this.autoLeft ? `Autoplay: ${this.autoLeft} spins left` : 'Good luck!');
+    this.setMessage(buy ? `Bonus bought: ${BUY_NAMES[buy]}` : this.autoLeft ? `Autoplay: ${this.autoLeft} spins left` : 'Good luck!');
 
     clock.speed = this.turbo ? 1.5 : 1;
     this.audio.spinStart();
@@ -810,6 +995,7 @@ class Game {
   }
   /** Shakes the whole scene (the Sasquatch Stomp). */
   async shake(ms: number, strength: number) {
+    if (motion.reduced) { await wait(ms); return; }
     const st = this.app.stage;
     await every((_dt, t) => {
       const k = strength * (1 - t / ms);
@@ -1237,7 +1423,7 @@ class Game {
 
     arm('3+ Moons', (r) => r.moons >= 3);
     arm('Anticipation', (r) => r.anticipateFrom >= 0 && r.anticipateFrom < 4);
-    add('+ $1,000', () => { this.save.balance += 1000; this.shownBalance = this.save.balance; writeSave(this.save, true); this.refreshAll(); });
+    add('+ $1,000', () => { this.save.balance += 1000; this.shownBalance = this.save.balance; this.save.session.debugActions++; this.save.allTime.debugActions++; writeSave(this.save, true); this.refreshAll(); });
     add('Balance to $1', () => { this.save.balance = 1; this.shownBalance = 1; writeSave(this.save, true); this.refreshAll(); });
     add('Next song', () => { this.audio.nextSong(); this.toast(`After this bar: next song (now ${this.audio.songName})`, 1800); });
   }

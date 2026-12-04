@@ -16,8 +16,9 @@ npm start          # build and launch in Electron (saves to %APPDATA%\ember-ridg
 |---|---|
 | `npm run serve` | Bundle and serve the game at http://localhost:5173 |
 | `npm start` | Bundle and launch Electron |
-| `npm test` | Engine tests (paylines, paytable, Wild rules, strips, coins, anticipation) |
+| `npm test` | Engine tests (paylines, paytable, Wild rules, strips, coins, anticipation, bonus buys, stats, songs) |
 | `npm run sim` | RTP simulator: 10M spins on up to 8 threads (about 45 s); `-- --spins N --seed N --workers N`; writes `sim-report.txt` and fails outside the targets |
+| `npm run sim:buy` | Bonus buy pricing: 200,000 buys of each feature (`-- --buys N`); writes `sim-buy-report.txt` and fails if a price returns outside 95.5–97% |
 | `npm run strips` | Print the reel strips built from the config |
 | `npm run cluster` | Build and open the separate **Cluster Edition** prototype at http://localhost:5174 |
 | `npm run sim:cluster` | Quick RTP check for the Cluster Edition (1M spins) |
@@ -68,9 +69,10 @@ All three are built on this Windows PC with the tools Sakura Fortune already use
 | + Add | Add free play money: +$100, +$500 or +$1,000 (shown in credits or dollars to match the toggle) or any amount up to $1,000 at a time. Opens by itself when the balance can't cover the bet |
 | Reset | Reset the balance to 10,000 credits ($100 at 1¢) |
 | AUTO | Autoplay 10 / 25 / 50 / 100 spins; stops on any bonus; press again to stop |
+| BUY | Buy a Bonus: Campfire Hold & Spin, Night-Sky Free Spins or the Trail Map at a set price (see below) |
 | TURBO | Faster reels and animations |
-| ⓘ / 🔊 / ⛶ | Paytable & rules, the Sound menu (a Sound on/off switch plus Master, Music, Fire & crickets and Effects sliders, saved with your settings), Fullscreen |
-| **Controller** | A: spin / start / pick / OK · B: back · X: autoplay 25 · Y or Start: rules · D-pad: bet · LB/RB: credit value · LT: credits/$ · RT: turbo · View: sound on/off (Steam Deck, Xbox/PlayStation pads, Android controllers) |
+| ⓘ / 📊 / ☰ / 🔊 / ⛶ | Paytable & rules · the Camp Log (stats) · Menu & Settings · the Sound menu (Sound on/off plus Master, Music, Fire & crickets and Effects sliders) · Fullscreen |
+| **Controller** | A: spin / start / pick / OK · B: back · X: autoplay 25 · Y: buy a bonus · Start: Menu & Settings · D-pad: bet · LB/RB: credit value · LT: credits/$ · RT: turbo · View: sound on/off. In any dialog or menu the D-pad moves a highlight between its buttons and sliders (left/right moves a highlighted slider), A selects and B closes; in the rules and the Camp Log LB/RB turn the page and LT/RT switch this session / all time (Steam Deck, Xbox/PlayStation pads, Android controllers) |
 | **Ctrl+D** | Debug panel (dev builds): force a line win, a Big/Mega/Epic Win, Hold & Spin (many coins, MINI, MINOR, MAJOR or the GRAND), the Trail Map (long hike, ×2, Bear Spray save, Bear ending), both features on one spin, Free Spins (3, 4 or 5 Moons, a star every spin, a retrigger) or anticipation |
 
 ## Project layout
@@ -103,7 +105,21 @@ tests/engine.test.ts
 
 ## Save
 
-Wins are settled first: the bet is taken and the whole win credited and saved before the reels animate. The save keeps a backup copy and recovers from it if the main save is damaged (same scheme as Sakura Fortune).
+Wins are settled first: the bet (or a bonus-buy price) is taken, the whole win credited and recorded in the Camp Log, and the save written before the reels animate. The save keeps a backup copy and recovers from it if the main save is damaged (same scheme as Sakura Fortune).
+
+## Menu, Camp Log and bonus buy (as in Sakura Fortune)
+
+- **Menu & Settings** (☰, or Start on a controller): shortcuts to Rules & Pays, the Camp Log, Add Play Money and Fullscreen; the sound levels; **Motion** (Follow system / Reduced / Full: reduced turns off screen shake and keeps about a third of the sparks and bursts); New session and Reset all stats.
+- **Camp Log** (📊): records for this session and for all time. Overview (spins, total bet and won, net, return, hit rate, biggest win, dry spells and streaks, Big/Mega/Epic wins, play money added, time played), Features (each bonus: triggered and bought, won, best, plus coins, Stomps and jackpots; Shooting Stars, retriggers and the best multiplier; picks, ×2s, sprays and bear endings), Best Wins (top 10) and Balance (a graph of the last 500 results). Forced debug spins and debug money are left out and only counted as debug actions. Time played counts while the game is visible and someone has played in the last 2 minutes.
+- **Bonus buy** (BUY, or Y on a controller): base-game boards are drawn until one starts the chosen feature, and that board is settled exactly like a paid spin (its line wins and anything else it starts pay too). So a bought feature is a natural trigger, chosen for you. Prices (`BONUS_BUY` in `math.ts`), from `npm run sim:buy` with 1,000,000 buys of each:
+
+| Feature | Price | Average value | Return |
+|---|---|---|---|
+| Campfire Hold & Spin | 35× bet | 33.5× | 95.7% |
+| Night-Sky Free Spins | 50× bet | 48.4× | 96.7% |
+| Trail Map | 27× bet | 25.9× | 95.8% |
+
+Whole-number prices keep the costs in whole credits; the check passes from 95.5% to 97%. Full report: `sim-buy-report.txt`.
 
 ## Credits
 
