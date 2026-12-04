@@ -1,10 +1,12 @@
 /**
  * Web Audio synth: every sound is generated in code.
- *   Ambience: crickets, a crackling campfire, and a fingerpicked acoustic guitar loop
+ *   Ambience: crickets, a crackling campfire, and acoustic guitar songs that take turns (songs.ts)
  *             (Karplus-Strong plucked strings through a small room reverb).
  *   Effects:  reel spin and stops, wins, coin / moon / map landings, anticipation, roll-up ticks.
  * Four levels (master, music, ambience, effects) and a mute, set from the Sound menu.
  */
+import { SONGS, CHORDS, nextSongIndex } from './songs';
+
 const mtof = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 
 export class Audio {
@@ -217,43 +219,54 @@ export class Audio {
     }
   }
 
-  // ======================= guitar loop =======================
+  // ======================= guitar songs =======================
 
-  /** Fingerpicked G - Em - C - D, alternating bass on the beat, strings on the off-beats. */
-  private static CHORDS = [
-    { bass: [43, 50], top: [55, 59, 62] },   // G
-    { bass: [40, 47], top: [55, 59, 64] },   // Em
-    { bass: [48, 52], top: [55, 60, 64] },   // C
-    { bass: [50, 45], top: [57, 62, 66] },   // D
-  ];
-  private static PATTERN = ['b0', 't2', 'b1', 't1', 'b0', 't0', 'b1', 't1'];
-  /** the second half of the loop picks differently, so the eight bars don't feel like one bar on repeat */
-  private static PATTERN_B = ['b0', 't1', 't2', 'b1', 't0', 't2', 'b1', 't0'];
+  /** The song playing (an index into SONGS) and how many times its 8 bars have come round. */
+  private song = 0;
+  private songLoops = 0;
+  private night = false;
+  /** Plays each song twice, then moves on to another (see songs.ts). */
   private startGuitar() {
-    const spb = 60 / 82 / 2; // eighth notes at 82 bpm
     this.nextNote = this.ctx.currentTime + 0.4;
+    this.step = 0;
     const sched = () => {
       while (this.nextNote < this.ctx.currentTime + 0.25) {
-        const bar = Math.floor(this.step / 8) % 8, pos = this.step % 8;
-        const chord = Audio.CHORDS[[0, 1, 2, 3, 0, 1, 2, 3][bar]];
-        const swing = pos % 2 ? spb * 0.12 : 0;
-        const ev = (bar >= 4 ? Audio.PATTERN_B : Audio.PATTERN)[pos];
-        const human = (Math.random() - 0.5) * 0.012;
-        if (bar === 7 && pos >= 6) {
-          // a soft strum into the top of the loop
-          if (pos === 6) [...chord.bass.slice(0, 1), ...chord.top].forEach((m, i) => this.pluck(m, this.nextNote + i * 0.018, 0.18, this.music, -0.2 + i * 0.12));
-        } else if (bar === 3 && pos === 5) {
-          // a hammer-on lick on the D: pluck a note, then the next one up without picking
-          this.pluck(chord.top[1], this.nextNote + human, 0.2, this.music, 0.2);
-          this.pluck(chord.top[1] + 2, this.nextNote + spb * 0.5, 0.13, this.music, 0.2);
-        } else if (ev[0] === 'b') this.pluck(chord.bass[+ev[1]], this.nextNote + human, 0.34 + (Math.random() - 0.5) * 0.06, this.music, -0.25);
-        else this.pluck(chord.top[+ev[1]], this.nextNote + swing + human, 0.2, this.music, 0.2);
+        const song = SONGS[this.song], spb = 60 / song.bpm / 2, n = song.slots;
+        const bar = Math.floor(this.step / n), pos = this.step % n;
+        const chord = CHORDS[song.bars[bar]];
+        const t0 = this.nextNote, human = () => (Math.random() - 0.5) * 0.012;
+        const swing = pos % 2 ? spb * song.swing : 0;
+        // melody and bass-run notes in this slot (fractions of a slot land in between)
+        const extra = (song.notes || []).filter(([b, sl]) => b === bar && Math.floor(sl) === pos);
+        const melodyHere = extra.some(([, sl, m]) => sl === pos && m >= 55), bassHere = extra.some(([, sl, m]) => sl === pos && m < 55);
+        for (const [, sl, m, v] of extra) this.pluck(m, t0 + (sl - pos) * spb + (sl === pos ? swing : 0) + human(), v, this.music, m < 55 ? -0.25 : 0.3);
+        if (bar === 7 && pos >= n - 2) {
+          // a soft strum into the next loop
+          if (pos === n - 2) [chord.bass[0], ...chord.top].forEach((m, i) => this.pluck(m, t0 + i * 0.018, 0.18, this.music, -0.2 + i * 0.12));
+        } else {
+          const ev = song.patterns[bar >= 4 ? 1 : 0][pos];
+          if (ev[0] === 'b' && !bassHere) this.pluck(chord.bass[+ev[1]], t0 + human(), 0.34 + (Math.random() - 0.5) * 0.06, this.music, -0.25);
+          else if (ev[0] === 't' && !melodyHere) this.pluck(chord.top[+ev[1]], t0 + swing + human(), 0.2, this.music, 0.2);
+          else if (ev === 's' && !melodyHere) chord.top.forEach((m, i) => this.pluck(m, t0 + swing + i * 0.014, 0.13, this.music, 0.05 + i * 0.1));
+        }
         this.nextNote += spb;
         this.step++;
+        if (this.step >= 8 * n) {
+          this.step = 0;
+          if (++this.songLoops >= 2) { this.songLoops = 0; this.song = nextSongIndex(this.song, this.night); }
+        }
       }
       this.timer = window.setTimeout(sched, 60);
     };
     sched();
+  }
+  /** The song playing now (for the debug panel). */
+  get songName() { return SONGS[this.song].name; }
+  /** Move on to another song: play the last bar's strum, then change. */
+  nextSong() {
+    const n = SONGS[this.song].slots;
+    if (this.step < 7 * n) this.step = 7 * n; // finish on the last bar's strum, then change
+    this.songLoops = 1;
   }
 
   // ======================= effects =======================
@@ -355,6 +368,7 @@ export class Audio {
   /** Night: a soft shimmering pad under the guitar and an owl now and then. */
   setNight(on: boolean) {
     const c = this.ctx, t = this.now;
+    this.night = on;
     if (on && !this.pad) {
       const g = c.createGain();
       g.gain.setValueAtTime(0, t);

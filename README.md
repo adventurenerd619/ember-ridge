@@ -88,11 +88,15 @@ src/
                         campfire, dusk scene with string lights
     scene/              Reels (bounce stop, anticipation), background (campfire, embers, bulbs, fireflies)
     ui/                 HUD and the paytable / rules screen
-    audio.ts            Web Audio synth: crickets, crackling fire, fingerpicked guitar loop, all effects.
-                        Plucks are brighter when picked harder and get a guitar-body resonance; the loop
-                        has two picking patterns and a hammer-on lick; reel stops sit left to right across
+    audio.ts            Web Audio synth: crickets, crackling fire, the guitar songs, all effects.
+                        Plucks are brighter when picked harder and get a guitar-body resonance; reel stops sit left to right across
                         the stereo field; the coin rings with inharmonic metal partials; crackles come from
                         the fire's side
+    songs.ts            Five acoustic guitar songs that take turns, each played twice (about a minute)
+                        before another starts, never the same one twice in a row: Campfire (G-Em-C-D),
+                        Lakeside (D-Bm-G-A arpeggios), Night Trail (A minor; preferred during Night-Sky
+                        Free Spins), Ridge Waltz (3/4) and Old Hiker (boom-chick with bass walk-ups).
+                        The debug panel's Next song button skips ahead.
 tests/engine.test.ts
 ```
 

@@ -1159,6 +1159,7 @@ class Game {
     arm('Anticipation', (r) => r.anticipateFrom >= 0 && r.anticipateFrom < 4);
     add('+ $1,000', () => { this.save.balance += 1000; this.shownBalance = this.save.balance; writeSave(this.save, true); this.refreshAll(); });
     add('Balance to $1', () => { this.save.balance = 1; this.shownBalance = 1; writeSave(this.save, true); this.refreshAll(); });
+    add('Next song', () => { this.audio.nextSong(); this.toast(`After this bar: next song (now ${this.audio.songName})`, 1800); });
   }
 }
 
