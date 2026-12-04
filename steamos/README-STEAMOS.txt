@@ -19,16 +19,18 @@ Library artwork
   (art/hero.png) / Set custom logo (art/logo.png). The files are in ~/Applications/EmberRidge/art/.
 
 Controls (Steam Deck)
-  A ........ Spin / skip ahead; START a bonus; pick a Trail Map spot (a random one); OK
+  A ........ Spin / skip ahead; START a bonus; respin / next free spin; pick a Trail Map spot (a random one); OK
   B ........ Back / close / stop autoplay
   X ........ Autoplay 25 spins (press again to stop)
-  Y ........ Rules & paytable (in the rules: D-pad or L1/R1 change tabs, up/down scroll)
+  Y ........ Buy a bonus
   D-pad / left stick ... Bet - / +
   L1 / R1 .. Value of one credit down / up
   L2 ....... Show credits / dollars
   R2 ....... Turbo
-  START .... Rules & paytable
+  START .... Menu & Settings (rules, Camp Log stats, add play money, sound, motion, quit)
   VIEW ..... Sound on / off
+  In any menu or dialog the D-pad moves the highlight, A selects and B closes; in the rules and the
+  Camp Log L1 / R1 turn the page. While you use the controller a button guide shows in the corner.
   The touchscreen also works everywhere (tap a Trail Map spot to choose it yourself).
 
   Extra controllers (PS4/PS5/Xbox) connected to the Deck work too. If one works in Steam's
