@@ -27,7 +27,7 @@ export interface Hud {
   btnDenom: HTMLButtonElement; btnMoney: HTMLButtonElement; btnReset: HTMLButtonElement;
   btnInfo: HTMLButtonElement; btnMute: HTMLButtonElement; btnFull: HTMLButtonElement;
   side: HTMLElement;
-  autoMenu: HTMLElement; denomMenu: HTMLElement;
+  autoMenu: HTMLElement; denomMenu: HTMLElement; soundMenu: HTMLElement;
   confirm: Modal; confirmText: HTMLElement; confirmYes: HTMLButtonElement; confirmNo: HTMLButtonElement;
   toast: HTMLElement;
   debug: HTMLElement; debugBody: HTMLElement;
@@ -40,7 +40,7 @@ export function buildHud(root: HTMLElement): Hud {
 
   // top-right: info, sound, fullscreen on a wooden rail
   const btnInfo = iconBtn('info', 'Paytable and rules');
-  const btnMute = iconBtn('sound', 'Sound on / off');
+  const btnMute = iconBtn('sound', 'Sound settings');
   const btnFull = iconBtn('fullscreen', 'Fullscreen (F11)');
   const topBar = h('div', { id: 'topbar' }, btnInfo, btnMute, btnFull);
 
@@ -89,6 +89,7 @@ export function buildHud(root: HTMLElement): Hud {
 
   const autoMenu = h('div', { class: 'popmenu', id: 'autoMenu' });
   const denomMenu = h('div', { class: 'popmenu', id: 'denomMenu' });
+  const soundMenu = h('div', { class: 'popmenu', id: 'soundMenu' });
 
   const confirm = makeModal('confirmModal', null);
   const confirmText = h('p', { class: 'confirm-text' });
@@ -109,10 +110,10 @@ export function buildHud(root: HTMLElement): Hud {
     jpBar.append(jackpotEls[k]);
   }
 
-  root.append(jpBar, topBar, side, message, hud, autoMenu, denomMenu, confirm.bg, debug, toast);
+  root.append(jpBar, topBar, side, message, hud, autoMenu, denomMenu, soundMenu, confirm.bg, debug, toast);
   return {
     root, balance: bal.v, bet: betB.v, win: winB.v, winLabel: winB.l, message,
     spinBtn, autoBtn, turboBtn, spinLabel, autoLabel: auto.l, betMinus, betPlus, btnDenom, btnMoney, btnReset, btnInfo, btnMute, btnFull, side,
-    autoMenu, denomMenu, confirm, confirmText, confirmYes, confirmNo, toast, debug, debugBody, jackpots, jackpotEls,
+    autoMenu, denomMenu, soundMenu, confirm, confirmText, confirmYes, confirmNo, toast, debug, debugBody, jackpots, jackpotEls,
   };
 }

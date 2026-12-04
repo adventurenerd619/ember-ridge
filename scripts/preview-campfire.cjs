@@ -1,4 +1,4 @@
-// Dev helper: renders the campfire (pit plus flames, stacked roughly as the game does) and the app icon into one PNG.
+// Dev helper: renders the campfire (pit plus flames, stacked roughly as the game does), the app icon and the camp tent into one PNG.
 // Usage: npx electron scripts/preview-campfire.cjs [out.png]
 const { app, BrowserWindow } = require('electron');
 const path = require('path');
@@ -8,11 +8,11 @@ const esbuild = require('esbuild');
 const out = path.resolve(process.argv[2] || 'campfire-preview.png');
 const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'fire-'));
 const entry = `
-import { campfireBaseSvg, flameSvg, iconSvg } from '../src/renderer/art/campfire';
+import { campfireBaseSvg, flameSvg, iconSvg, campTentSvg } from '../src/renderer/art/campfire';
 (window as any).make = async () => {
   const load = (svg: string) => new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
-  const c = document.createElement('canvas'); c.width = 1300; c.height = 560; const x = c.getContext('2d')!;
-  const g = x.createLinearGradient(0, 0, 0, 560); g.addColorStop(0, '#1c1a30'); g.addColorStop(1, '#141c16'); x.fillStyle = g; x.fillRect(0, 0, 1300, 560);
+  const c = document.createElement('canvas'); c.width = 1300; c.height = 900; const x = c.getContext('2d')!;
+  const g = x.createLinearGradient(0, 0, 0, 900); g.addColorStop(0, '#1c1a30'); g.addColorStop(1, '#141c16'); x.fillStyle = g; x.fillRect(0, 0, 1300, 900);
   const base = await load(campfireBaseSvg()), flame = await load(flameSvg());
   // the pit at 1.5x, flames anchored where scene/background.ts puts them (bottom-centre, -64 * 1/0.8 above the base's bottom)
   const S = 1.5, ox = 40, oy = 120, bx = ox + 160 * S, by = oy + 220 * S - (64 / 0.8) * S;
@@ -29,6 +29,11 @@ import { campfireBaseSvg, flameSvg, iconSvg } from '../src/renderer/art/campfire
   x.drawImage(icon, 560, 24, 512, 512);
   x.drawImage(icon, 1110, 60, 144, 144);
   x.drawImage(icon, 1110, 240, 48, 48);
+  // the camp tent, day and night, at 2.5x
+  for (const [i, night] of [[0, false], [1, true]] as [number, boolean][]) {
+    const t = await load('<svg xmlns="http://www.w3.org/2000/svg" width="640" height="340" viewBox="0 0 256 136">' + campTentSvg(128, 124, 160, night, 't' + i) + '</svg>');
+    x.drawImage(t, 20 + i * 640, 550, 640, 340);
+  }
   return c.toDataURL('image/png');
 };`;
 app.whenReady().then(async () => {

@@ -3,14 +3,14 @@
  *   Ambience: crickets, a crackling campfire, and a fingerpicked acoustic guitar loop
  *             (Karplus-Strong plucked strings through a small room reverb).
  *   Effects:  reel spin and stops, wins, coin / moon / map landings, anticipation, roll-up ticks.
- * The Sound toggle mutes everything through the master gain.
+ * Four levels (master, music, ambience, effects) and a mute, set from the Sound menu.
  */
 const mtof = (m: number) => 440 * Math.pow(2, (m - 69) / 12);
 
 export class Audio {
   ctx: AudioContext;
   master: GainNode; music: GainNode; amb: GainNode; sfx: GainNode; verb: ConvolverNode; verbIn: GainNode;
-  settings = { master: 0.8, music: 0.5, sfx: 0.8, muted: false };
+  settings = { master: 0.8, music: 0.5, amb: 0.7, sfx: 0.8, muted: false };
   private strings = new Map<number, AudioBuffer>();
   private noise: AudioBuffer;
   private started = false;
@@ -52,7 +52,7 @@ export class Audio {
     const s = this.settings, t = this.ctx.currentTime;
     this.master.gain.setTargetAtTime(s.muted ? 0 : s.master, t, 0.05);
     this.music.gain.setTargetAtTime(s.music * 0.55, t, 0.05);
-    this.amb.gain.setTargetAtTime(Math.max(0.15, s.music) * 0.6, t, 0.05);
+    this.amb.gain.setTargetAtTime(s.amb * 0.6, t, 0.05);
     this.sfx.gain.setTargetAtTime(s.sfx, t, 0.05);
   }
   /** Called on the first tap / key press (browsers start audio only after a gesture). */
@@ -97,14 +97,18 @@ export class Audio {
     const c = this.ctx;
     const src = c.createBufferSource();
     src.buffer = this.string(m);
+    src.playbackRate.value = 1 + (Math.random() - 0.5) * 0.004; // no two plucks quite identical
     const g = c.createGain();
     g.gain.setValueAtTime(vol, when);
     g.gain.setTargetAtTime(0, when + 2.2, 0.3);
+    // harder plucks are brighter; the body adds warmth around 200 Hz
     const lp = c.createBiquadFilter();
-    lp.type = 'lowpass'; lp.frequency.value = 3200;
+    lp.type = 'lowpass'; lp.frequency.value = 1800 + vol * 6500; lp.Q.value = 0.5;
+    const body = c.createBiquadFilter();
+    body.type = 'peaking'; body.frequency.value = 210; body.Q.value = 1.4; body.gain.value = 4;
     const p = c.createStereoPanner();
     p.pan.value = pan;
-    src.connect(lp).connect(g).connect(p).connect(dest);
+    src.connect(body).connect(lp).connect(g).connect(p).connect(dest);
     g.connect(this.verbIn);
     src.start(when);
     src.stop(when + 3);
@@ -140,6 +144,14 @@ export class Audio {
     src.stop(when + dur + 0.05);
   }
 
+  /** A one-shot stereo position for an effect (the node is collected when its sources end). */
+  private at(pan: number, dest: AudioNode = this.sfx) {
+    const p = this.ctx.createStereoPanner();
+    p.pan.value = Math.max(-1, Math.min(1, pan));
+    p.connect(dest);
+    return p;
+  }
+
   // ======================= ambience =======================
 
   private startAmbience() {
@@ -161,11 +173,15 @@ export class Audio {
     const crackle = () => {
       const t = c.currentTime + 0.02;
       const n = 1 + Math.floor(Math.random() * 3);
+      const out = this.at(0.25 + (Math.random() - 0.5) * 0.7, this.amb); // the fire is on the right
       for (let i = 0; i < n; i++) {
         const tt = t + i * (0.01 + Math.random() * 0.03);
-        this.burst(tt, 0.012 + Math.random() * 0.03, 0.12 + Math.random() * 0.22, 'highpass', 1500 + Math.random() * 3000, 0.8, this.amb);
+        this.burst(tt, 0.012 + Math.random() * 0.03, 0.12 + Math.random() * 0.22, 'highpass', 1500 + Math.random() * 3000, 0.8, out);
       }
-      if (Math.random() < 0.12) this.burst(t, 0.09, 0.2, 'bandpass', 500 + Math.random() * 300, 2, this.amb); // a log settles
+      if (Math.random() < 0.12) this.burst(t, 0.09, 0.2, 'bandpass', 500 + Math.random() * 300, 2, out); // a log settles
+      if (Math.random() < 0.04) { // a pocket of sap hisses
+        this.burst(t + 0.05, 0.5 + Math.random() * 0.5, 0.03, 'bandpass', 5000 + Math.random() * 2000, 3, out);
+      }
       this.crackleTimer = window.setTimeout(crackle, (60 + Math.random() * 420) / (1 + this.fireHeat * 2.5));
     };
     crackle();
@@ -211,6 +227,8 @@ export class Audio {
     { bass: [50, 45], top: [57, 62, 66] },   // D
   ];
   private static PATTERN = ['b0', 't2', 'b1', 't1', 'b0', 't0', 'b1', 't1'];
+  /** the second half of the loop picks differently, so the eight bars don't feel like one bar on repeat */
+  private static PATTERN_B = ['b0', 't1', 't2', 'b1', 't0', 't2', 'b1', 't0'];
   private startGuitar() {
     const spb = 60 / 82 / 2; // eighth notes at 82 bpm
     this.nextNote = this.ctx.currentTime + 0.4;
@@ -219,12 +237,16 @@ export class Audio {
         const bar = Math.floor(this.step / 8) % 8, pos = this.step % 8;
         const chord = Audio.CHORDS[[0, 1, 2, 3, 0, 1, 2, 3][bar]];
         const swing = pos % 2 ? spb * 0.12 : 0;
-        const ev = Audio.PATTERN[pos];
+        const ev = (bar >= 4 ? Audio.PATTERN_B : Audio.PATTERN)[pos];
         const human = (Math.random() - 0.5) * 0.012;
         if (bar === 7 && pos >= 6) {
           // a soft strum into the top of the loop
           if (pos === 6) [...chord.bass.slice(0, 1), ...chord.top].forEach((m, i) => this.pluck(m, this.nextNote + i * 0.018, 0.18, this.music, -0.2 + i * 0.12));
-        } else if (ev[0] === 'b') this.pluck(chord.bass[+ev[1]], this.nextNote + human, 0.34, this.music, -0.25);
+        } else if (bar === 3 && pos === 5) {
+          // a hammer-on lick on the D: pluck a note, then the next one up without picking
+          this.pluck(chord.top[1], this.nextNote + human, 0.2, this.music, 0.2);
+          this.pluck(chord.top[1] + 2, this.nextNote + spb * 0.5, 0.13, this.music, 0.2);
+        } else if (ev[0] === 'b') this.pluck(chord.bass[+ev[1]], this.nextNote + human, 0.34 + (Math.random() - 0.5) * 0.06, this.music, -0.25);
         else this.pluck(chord.top[+ev[1]], this.nextNote + swing + human, 0.2, this.music, 0.2);
         this.nextNote += spb;
         this.step++;
@@ -237,7 +259,12 @@ export class Audio {
   // ======================= effects =======================
 
   private get now() { return this.ctx.currentTime; }
-  click() { this.tone(900, this.now, 0.05, 0.12, 'triangle'); }
+  /** A soft wooden tap. */
+  click() {
+    const t = this.now;
+    this.burst(t, 0.03, 0.14, 'bandpass', 2300, 3);
+    this.tone(540, t, 0.05, 0.07, 'triangle', this.sfx, 420);
+  }
   spinStart() {
     const t = this.now;
     this.burst(t, 0.35, 0.12, 'bandpass', 700, 0.8);
@@ -245,15 +272,18 @@ export class Audio {
   }
   /** Woody thunk as a reel lands; the last reel is a little heavier. */
   reelStop(i: number) {
-    const t = this.now;
-    this.tone(150 - i * 6, t, 0.16, 0.32, 'sine', this.sfx, 70);
-    this.burst(t, 0.04, 0.22, 'bandpass', 1400, 1.5);
-    this.tone(620 + i * 40, t, 0.08, 0.05, 'triangle');
+    const t = this.now, j = 1 + (Math.random() - 0.5) * 0.06;
+    const out = this.at(-0.6 + i * 0.3); // each reel lands in its own place, left to right
+    this.tone((150 - i * 6) * j, t, 0.16, 0.32, 'sine', out, 70);
+    this.burst(t, 0.04, 0.22, 'bandpass', 1400 * j, 1.5, out);
+    this.tone((620 + i * 40) * j, t, 0.08, 0.05, 'triangle', out);
   }
+  /** A struck coin: inharmonic partials (as a real metal disc rings), each dying away at its own rate. */
   coinLand() {
-    const t = this.now;
-    this.tone(1760, t, 0.5, 0.09); this.tone(2640, t, 0.35, 0.05); this.tone(3520, t + 0.01, 0.2, 0.03);
-    this.burst(t + 0.02, 0.25, 0.05, 'highpass', 5000);
+    const t = this.now, f = 1500 * (1 + (Math.random() - 0.5) * 0.06);
+    const out = this.at((Math.random() - 0.5) * 0.6);
+    [[1, 0.09, 0.7], [2.76, 0.05, 0.45], [5.4, 0.035, 0.25], [8.93, 0.02, 0.15]].forEach(([k, v, d]) => this.tone(f * k, t, d, v, 'sine', out));
+    this.burst(t, 0.02, 0.1, 'highpass', 6000, 0.7, out);
   }
   moonLand(n: number) {
     const t = this.now, base = [72, 76, 79, 84, 88][Math.min(4, n - 1)];
@@ -287,7 +317,7 @@ export class Audio {
     notes.forEach((m, i) => this.pluck(m, t + i * 0.07, 0.28, this.sfx, -0.3 + i * 0.1));
   }
   lineTick(i: number) { this.pluck([74, 76, 79, 81, 83, 86][i % 6], this.now, 0.2, this.sfx, 0.2); }
-  tick() { this.tone(1300 + Math.random() * 200, this.now, 0.04, 0.05, 'triangle'); }
+  tick() { this.tone(1300 + Math.random() * 200, this.now, 0.04, 0.05, 'triangle', this.at((Math.random() - 0.5) * 0.4)); }
   /** The campfire roars during Hold & Spin. */
   setFireHeat(h: number) {
     this.fireHeat = h;
@@ -421,6 +451,7 @@ export class Audio {
   /** Sasquatch Stomp: a deep ground-shaking thud with a rumble. */
   stomp() {
     const t = this.now;
+    this.tone(44, t, 0.9, 0.5, 'sine', this.sfx, 30); // the sub you feel more than hear
     this.tone(70, t, 0.6, 0.6, 'sine', this.sfx, 28);
     this.tone(140, t, 0.25, 0.25, 'triangle', this.sfx, 50);
     this.burst(t, 0.9, 0.35, 'lowpass', 220, 0.8);

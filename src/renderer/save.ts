@@ -2,7 +2,7 @@ import { DEFAULT_BET_INDEX, STARTING_BALANCE, DENOMINATIONS, DEFAULT_DENOM_INDEX
 import { kv } from './platform';
 
 export interface Settings {
-  master: number; music: number; sfx: number; muted: boolean; turbo: boolean;
+  master: number; music: number; amb: number; sfx: number; muted: boolean; turbo: boolean;
   denomIndex: number; moneyMode: 'credits' | 'dollars';
 }
 export interface SaveData {
@@ -35,7 +35,7 @@ export function defaultSave(): SaveData {
     version: 1,
     balance: STARTING_BALANCE,
     betIndex: DEFAULT_BET_INDEX,
-    settings: { master: 0.8, music: 0.5, sfx: 0.8, muted: false, turbo: false, denomIndex: DEFAULT_DENOM_INDEX, moneyMode: 'credits' },
+    settings: { master: 0.8, music: 0.5, amb: 0.7, sfx: 0.8, muted: false, turbo: false, denomIndex: DEFAULT_DENOM_INDEX, moneyMode: 'credits' },
   };
 }
 

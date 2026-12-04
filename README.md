@@ -68,8 +68,8 @@ All three are built on this Windows PC with the tools Sakura Fortune already use
 | Reset | Reset the balance to 10,000 credits ($100 at 1¢) |
 | AUTO | Autoplay 10 / 25 / 50 / 100 spins; stops on any bonus; press again to stop |
 | TURBO | Faster reels and animations |
-| ⓘ / 🔊 / ⛶ | Paytable & rules, Sound on/off (mutes the ambience too), Fullscreen |
-| **Controller** | A: spin / start / pick / OK · B: back · X: autoplay 25 · Y or Start: rules · D-pad: bet · LB/RB: credit value · LT: credits/$ · RT: turbo · View: sound (Steam Deck, Xbox/PlayStation pads, Android controllers) |
+| ⓘ / 🔊 / ⛶ | Paytable & rules, the Sound menu (a Sound on/off switch plus Master, Music, Fire & crickets and Effects sliders, saved with your settings), Fullscreen |
+| **Controller** | A: spin / start / pick / OK · B: back · X: autoplay 25 · Y or Start: rules · D-pad: bet · LB/RB: credit value · LT: credits/$ · RT: turbo · View: sound on/off (Steam Deck, Xbox/PlayStation pads, Android controllers) |
 | **Ctrl+D** | Debug panel (dev builds): force a line win, a Big/Mega/Epic Win, Hold & Spin (many coins, MINI, MINOR, MAJOR or the GRAND), the Trail Map (long hike, ×2, Bear Spray save, Bear ending), both features on one spin, Free Spins (3, 4 or 5 Moons, a star every spin, a retrigger) or anticipation |
 
 ## Project layout
@@ -88,7 +88,11 @@ src/
                         campfire, dusk scene with string lights
     scene/              Reels (bounce stop, anticipation), background (campfire, embers, bulbs, fireflies)
     ui/                 HUD and the paytable / rules screen
-    audio.ts            Web Audio synth: crickets, crackling fire, fingerpicked guitar loop, all effects
+    audio.ts            Web Audio synth: crickets, crackling fire, fingerpicked guitar loop, all effects.
+                        Plucks are brighter when picked harder and get a guitar-body resonance; the loop
+                        has two picking patterns and a hammer-on lick; reel stops sit left to right across
+                        the stereo field; the coin rings with inharmonic metal partials; crackles come from
+                        the fire's side
 tests/engine.test.ts
 ```
 
@@ -146,6 +150,7 @@ The mascot is a realistically painted Sasquatch standing at the tree line beside
 - **Realistic materials:** wood grain generated from SVG noise (`ui/materials.ts`) on the HUD rail, the trail sign, the top rail and dialogs; dark glass plaques in brass bezels; bevelled buttons with icons; a glowing ember SPIN orb in a brass ring with circling arrows (they spin while the reels do); jackpots on glass with a light sweep; the WIN plaque glows after a win.
 - **Realistic icons** (`art/symbols.ts`): the reel symbols are painted objects that still read as icons: a fur-textured bear, a canvas tent, a cedar canoe, leather boots, an enamel mug, brushed-metal and brass gear, a felt ranger hat with a WILD tag, a cratered moon, scorched parchment and a reeded ember coin. They get noise-based surface texture, specular bevels and soft drop shadows.
 - **Painted scenes:** the dusk and night backdrops have craggy, hazy mountain layers, needled pines, cloud banks, a lake that mirrors the ridge, and glass bulbs on the string lights. The Trail Map is aged parchment with a torn, scorched edge, paper grain and watercolour washes. Its landmarks and the tokens they reveal are painted to match the reel icons, and the tokens sit in brass rims.
+- **Camp tent** (`campTentSvg` in `art/campfire.ts`): a canvas A-frame with its door flaps tied back, a lantern glowing inside, guy lines and pegs, in both scenes.
 - **Campfire and app icon** (`art/campfire.ts`): a ring of firelit river stones, barked logs charred and glowing where they meet, and a bed of live coals under wispy flame sprites. The app icon is the same painted campfire under a starry sky over the ridge, in a brass bezel like the HUD's. It is rendered through Electron (`scripts/make-icon.cjs`) so the SVG textures and lighting come out exactly as in the game.
 - Art previews for checking changes: `npx electron scripts/preview-symbols.cjs out.png`, plus `preview-scenes.cjs`, `preview-trailmap.cjs`, `preview-sasquatch.cjs` and `preview-campfire.cjs`.
 

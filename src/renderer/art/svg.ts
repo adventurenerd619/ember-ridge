@@ -122,7 +122,8 @@ export function logoSvg() {
 
 // ======================= campfire & particles =======================
 
-export { campfireBaseSvg, flameSvg, iconSvg } from './campfire';
+export { campfireBaseSvg, flameSvg, iconSvg, campTentSvg } from './campfire';
+import { campTentSvg } from './campfire';
 
 export function glowSvg(color = '#ffffff') {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
@@ -305,9 +306,7 @@ export function sceneSvg(night = false) {
   <g filter="url(#needles)">${treeLine(596, -20, W + 20, 24, 46, shore, 3, 18)}</g>
   <g filter="url(#grass)"><path d="${ridgeD}" fill="url(#rg)"/></g>
   <ellipse cx="1600" cy="790" rx="460" ry="210" fill="url(#fireLight)"/>
-  <path d="M296 706 L362 624 L428 706 Z" fill="${night ? '#1a120c' : '#3a2416'}"/>
-  <path d="M362 624 L428 706 L400 706 Z" fill="#000" opacity="0.3"/>
-  <path d="M362 654 L350 706 L374 706 Z" fill="#ffb060" opacity="${night ? 0.5 : 0.35}"/>
+  ${campTentSvg(362, 706, 132, night, 'tL')}
   <g filter="url(#needles)">
     ${treeLine(700, 1500, 1920, 120, 220, trees, 41, 46)}
     ${treeLine(720, -40, 300, 120, 240, trees, 43, 46)}
@@ -327,9 +326,7 @@ export function portraitGroundSvg() {
   <defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16271f"/><stop offset="0.35" stop-color="#0e1a16"/><stop offset="1" stop-color="#070d0b"/></linearGradient></defs>
   <path d="M0 150 Q260 70 520 96 Q800 124 1080 60 L1080 ${H} L0 ${H} Z" fill="url(#gr)"/>
   <path d="M0 150 Q260 70 520 96 Q800 124 1080 60" stroke="#4a3a3a" stroke-width="3" fill="none" opacity="0.6"/>
-  <path d="M470 196 L548 98 L626 196 Z" fill="#3a2416" stroke="#0a0604" stroke-width="3"/>
-  <path d="M548 98 L626 196 L592 196 Z" fill="#000" opacity="0.3"/>
-  <path d="M548 132 L534 196 L562 196 Z" fill="#ffb060" opacity="0.35"/>
+  ${campTentSvg(548, 196, 156, true, 'tP')}
   ${pine(70, 760, 820, 260, '#08120e', 51)}
   ${pine(1010, 720, 760, 250, '#08120e', 53)}
   </svg>`;

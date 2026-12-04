@@ -87,7 +87,7 @@ class Game {
     this.fit();
     window.addEventListener('resize', () => this.fit());
     this.save = await loadSave();
-    Object.assign(this.audio.settings, { master: this.save.settings.master, music: this.save.settings.music, sfx: this.save.settings.sfx, muted: this.save.settings.muted });
+    Object.assign(this.audio.settings, { master: this.save.settings.master, music: this.save.settings.music, amb: this.save.settings.amb, sfx: this.save.settings.sfx, muted: this.save.settings.muted });
     this.audio.apply();
     money.mode = this.save.settings.moneyMode;
     money.denom = DENOMINATIONS[this.save.settings.denomIndex];
@@ -253,12 +253,12 @@ class Game {
       writeSave(this.save);
       this.refreshAll();
     };
-    hd.btnMute.onclick = () => {
-      this.save.settings.muted = !this.save.settings.muted;
-      this.audio.setMuted(this.save.settings.muted);
-      writeSave(this.save);
-      this.refreshAll();
-      if (!this.save.settings.muted) this.audio.click();
+    hd.btnMute.onclick = (e) => {
+      e.stopPropagation();
+      this.audio.click();
+      const open = !hd.soundMenu.classList.contains('open');
+      this.closeMenus();
+      if (open) this.openSoundMenu();
     };
     hd.btnInfo.onclick = () => { this.audio.click(); this.closeMenus(); this.paytable.open(); };
     hd.btnFull.onclick = () => { this.audio.click(); platform.toggleFullscreen(); };
@@ -299,7 +299,7 @@ class Game {
     hd.confirmNo.onclick = () => { this.audio.click(); hd.confirm.close(); };
     document.addEventListener('pointerdown', (e) => {
       const t = e.target as HTMLElement;
-      if (!t.closest('.popmenu') && !t.closest('#hud')) this.closeMenus();
+      if (!t.closest('.popmenu') && !t.closest('#hud') && !t.closest('#topbar')) this.closeMenus();
     });
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { this.closeMenus(); this.paytable.modal.close(); hd.confirm.close(); return; }
@@ -318,7 +318,47 @@ class Game {
 
   fmtStart() { return fmt(STARTING_BALANCE) + (money.mode === 'credits' ? ' credits' : ''); }
   anyModalOpen() { return this.paytable.modal.isOpen() || this.hud.confirm.isOpen(); }
-  closeMenus() { this.hud.autoMenu.classList.remove('open'); this.hud.denomMenu.classList.remove('open'); }
+  closeMenus() { for (const m of [this.hud.autoMenu, this.hud.denomMenu, this.hud.soundMenu]) m.classList.remove('open'); }
+  /** Sound on / off (the Sound menu's switch, the controller's View button). */
+  toggleMute() {
+    this.save.settings.muted = !this.save.settings.muted;
+    this.audio.setMuted(this.save.settings.muted);
+    writeSave(this.save);
+    this.refreshAll();
+    if (!this.save.settings.muted) this.audio.click();
+  }
+  /** The Sound menu: a mute switch and four level sliders, saved as they move. */
+  openSoundMenu() {
+    const m = this.hud.soundMenu, s = this.save.settings;
+    m.replaceChildren();
+    m.append(Object.assign(document.createElement('div'), { className: 'pm-title', textContent: 'Sound' }));
+    const sw = document.createElement('button');
+    const label = () => { sw.className = 'btn sound-switch' + (s.muted ? '' : ' on'); sw.textContent = s.muted ? 'Sound off' : 'Sound on'; };
+    sw.onclick = () => { this.toggleMute(); label(); };
+    label();
+    m.append(sw);
+    const levels: [keyof typeof s & ('master' | 'music' | 'amb' | 'sfx'), string, () => void][] = [
+      ['master', 'Master', () => this.audio.click()],
+      ['music', 'Music', () => {}],
+      ['amb', 'Fire & crickets', () => {}],
+      ['sfx', 'Effects', () => this.audio.coinLand()],
+    ];
+    for (const [key, name, sample] of levels) {
+      const val = document.createElement('span'); val.className = 'vol-val';
+      const input = document.createElement('input');
+      input.type = 'range'; input.min = '0'; input.max = '100'; input.step = '5';
+      input.value = String(Math.round(s[key] * 100)); input.setAttribute('aria-label', name);
+      const show = () => { val.textContent = input.value + '%'; input.style.setProperty('--fill', input.value + '%'); };
+      input.oninput = () => { s[key] = +input.value / 100; this.audio.settings[key] = s[key]; this.audio.apply(); show(); };
+      input.onchange = () => { writeSave(this.save); if (!s.muted) sample(); };
+      show();
+      const row = document.createElement('label'); row.className = 'vol-row';
+      const nm = document.createElement('span'); nm.className = 'vol-name'; nm.textContent = name;
+      row.append(nm, val, input);
+      m.append(row);
+    }
+    m.classList.add('open');
+  }
 
   // ======================= controller & back button =======================
 
@@ -366,7 +406,7 @@ class Game {
       }
       case PAD.LT: this.hud.btnMoney.click(); break;
       case PAD.RT: this.hud.turboBtn.click(); break;
-      case PAD.VIEW: this.hud.btnMute.click(); break;
+      case PAD.VIEW: this.toggleMute(); break;
     }
   }
 
@@ -375,7 +415,7 @@ class Game {
     const hd = this.hud;
     if (hd.confirm.isOpen()) { hd.confirm.close(); return; }
     if (this.paytable.modal.isOpen()) { this.paytable.modal.close(); return; }
-    if (hd.autoMenu.classList.contains('open') || hd.denomMenu.classList.contains('open')) { this.closeMenus(); return; }
+    if ([hd.autoMenu, hd.denomMenu, hd.soundMenu].some((m) => m.classList.contains('open'))) { this.closeMenus(); return; }
     if (this.autoLeft) { this.stopAuto('Autoplay stopped.'); return; }
     if (this.busy) { this.skipper?.skip(); return; }
     platform.minimize();

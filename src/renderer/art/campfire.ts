@@ -148,6 +148,50 @@ export function flameSvg() {
   </svg>`;
 }
 
+// ======================= the camp tent =======================
+
+/**
+ * The canvas A-frame tent pitched by the trees, as an SVG fragment for the scenes: centred on
+ * cx with its base at baseY, `w` wide. Seen three-quarter on: the front panels with the door
+ * flaps tied back, a lantern glowing inside, the side panel running back into shadow, the ridge
+ * pole, guy lines and pegs. `p` keeps its ids unique within the document.
+ */
+export function campTentSvg(cx: number, baseY: number, w: number, night: boolean, p: string) {
+  const k = w / 160;
+  const canvasHi = night ? '#6a5a44' : '#b89a68', canvasLo = night ? '#2a2218' : '#5a4428';
+  const side = night ? '#1e1812' : '#4a3820';
+  return `<g transform="translate(${cx} ${baseY}) scale(${f1(k)})">
+  <defs>
+    ${texF(p + 'weave', '0.9 0.25', 2, 19, 0.22)}
+    ${texF(p + 'cloth', '0.04', 3, 23, 0.3)}
+    <linearGradient id="${p}front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${canvasHi}"/><stop offset="1" stop-color="${canvasLo}"/></linearGradient>
+    <linearGradient id="${p}side" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${side}"/><stop offset="1" stop-color="#0e0a06"/></linearGradient>
+    <radialGradient id="${p}lamp" cx="0.5" cy="0.75" r="0.7"><stop offset="0" stop-color="#ffe0a0"/><stop offset="0.35" stop-color="#ffa040"/><stop offset="0.8" stop-color="#7a3010"/><stop offset="1" stop-color="#2a1206"/></radialGradient>
+    <radialGradient id="${p}spill" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffb060" stop-opacity="${night ? 0.55 : 0.35}"/><stop offset="1" stop-color="#ffb060" stop-opacity="0"/></radialGradient>
+    <filter id="${p}tb" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+  </defs>
+  <ellipse cx="22" cy="4" rx="128" ry="14" fill="#000" opacity="0.5" filter="url(#${p}tb)"/>
+  <ellipse cx="0" cy="8" rx="70" ry="14" fill="url(#${p}spill)"/>
+  <path d="M-130 6 L-3 -100 M128 4 L34 -106 M-96 6 L-50 -48 M104 4 L70 -48" stroke="${night ? '#5a5040' : '#cfc0a0'}" stroke-width="1.2" opacity="0.55"/>
+  <path d="M-133 3 l6 6 M125 1 l6 6 M-99 3 l6 6 M101 1 l6 6" stroke="#2a1a0c" stroke-width="3" stroke-linecap="round"/>
+  <g filter="url(#${p}cloth)"><g filter="url(#${p}weave)">
+    <path d="M0 -100 L36 -108 L118 -6 L80 0 Z" fill="url(#${p}side)"/>
+    <path d="M-80 0 L0 -100 L80 0 Z" fill="url(#${p}front)"/>
+  </g></g>
+  <path d="M0 -94 Q-10 -50 -26 0 L26 0 Q10 -50 0 -94 Z" fill="url(#${p}lamp)"/>
+  <circle cx="2" cy="-30" r="5" fill="#fff4c8"/><circle cx="2" cy="-30" r="14" fill="#ffd27a" opacity="0.35" filter="url(#${p}tb)"/>
+  <g filter="url(#${p}weave)">
+    <path d="M0 -94 Q-14 -52 -26 0 L-46 0 Q-30 -40 -18 -58 Q-8 -76 0 -94 Z" fill="${canvasHi}" opacity="0.92"/>
+    <path d="M0 -94 Q14 -52 26 0 L44 0 Q30 -42 18 -58 Q8 -76 0 -94 Z" fill="${canvasLo}" opacity="0.95"/>
+  </g>
+  <path d="M-30 -40 Q-36 -36 -40 -30 M30 -40 Q36 -36 40 -30" stroke="#3a2410" stroke-width="2" fill="none"/>
+  <path d="M-40 -50 L-58 -20 M40 -50 L58 -20 M-20 -76 L-34 -52" stroke="#000" stroke-width="1.4" opacity="0.18"/>
+  <path d="M0 -100 L-80 0" stroke="#fff2d0" stroke-width="1.6" opacity="${night ? 0.15 : 0.35}"/>
+  <path d="M0 -100 L36 -108" stroke="#2a1a0c" stroke-width="3" stroke-linecap="round"/>
+  <path d="M-1 -100 V-110" stroke="#3a2410" stroke-width="3" stroke-linecap="round"/>
+  </g>`;
+}
+
 // ======================= app icon =======================
 
 /** A static, painted flame for the icon: layered tongues from deep red to a white-hot core. */
