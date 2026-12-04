@@ -122,43 +122,7 @@ export function logoSvg() {
 
 // ======================= campfire & particles =======================
 
-/** Stone ring and crossed logs (the flames are animated sprites on top). */
-export function campfireBaseSvg() {
-  const r = rand(21);
-  let stones = '';
-  for (let i = 0; i < 11; i++) {
-    const a = Math.PI + (i / 10) * Math.PI;
-    const x = 160 + Math.cos(a) * 118, y = 150 + Math.sin(a) * 26 + 18;
-    stones += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${18 + r() * 8}" ry="${12 + r() * 4}" fill="${i % 2 ? '#5e5a56' : '#706a64'}" stroke="#1a1816" stroke-width="3"/>`;
-  }
-  let front = '';
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 8) * Math.PI;
-    const x = 160 + Math.cos(a) * 124, y = 168 + Math.sin(a) * 30;
-    front += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${20 + r() * 8}" ry="${13 + r() * 4}" fill="${i % 2 ? '#4e4a46' : '#625c56'}" stroke="#1a1816" stroke-width="3"/>
-              <path d="M${(x - 12).toFixed(1)} ${(y - 6).toFixed(1)} q10 -6 20 -2" stroke="#ff9a4a" stroke-width="3" fill="none" opacity="0.55"/>`;
-  }
-  const log = (x1: number, y1: number, x2: number, y2: number) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#1a0e06" stroke-width="30" stroke-linecap="round"/>
-     <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#6a4024" stroke-width="23" stroke-linecap="round"/>
-     <line x1="${x1}" y1="${y1 - 5}" x2="${x2}" y2="${y2 - 5}" stroke="#94603a" stroke-width="5" stroke-linecap="round" opacity="0.7"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220" viewBox="0 0 320 220">
-  <defs><radialGradient id="coals" cx="0.5" cy="0.5"><stop offset="0" stop-color="#ffd070"/><stop offset="0.5" stop-color="#ff5a14"/><stop offset="1" stop-color="#5a1404" stop-opacity="0"/></radialGradient></defs>
-  <ellipse cx="160" cy="176" rx="150" ry="34" fill="#000" opacity="0.4"/>
-  ${stones}
-  <ellipse cx="160" cy="160" rx="96" ry="24" fill="#1a0c06"/>
-  <ellipse cx="160" cy="158" rx="82" ry="20" fill="url(#coals)"/>
-  ${log(80, 170, 220, 120)}${log(240, 172, 100, 118)}${log(110, 160, 210, 160)}
-  ${front}
-  </svg>`;
-}
-
-/** A soft flame tongue (tinted and scaled per sprite). */
-export function flameSvg() {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="140" viewBox="0 0 80 140">
-  <defs><radialGradient id="f" cx="0.5" cy="0.78" r="0.75"><stop offset="0" stop-color="#fff6c8"/><stop offset="0.35" stop-color="#ffc14a"/><stop offset="0.7" stop-color="#ff6a1a" stop-opacity="0.85"/><stop offset="1" stop-color="#c22a06" stop-opacity="0"/></radialGradient></defs>
-  <path d="M40 4 C50 34 74 58 72 92 C70 122 56 136 40 136 C24 136 10 122 8 92 C6 58 30 34 40 4 Z" fill="url(#f)"/>
-  </svg>`;
-}
+export { campfireBaseSvg, flameSvg, iconSvg } from './campfire';
 
 export function glowSvg(color = '#ffffff') {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">

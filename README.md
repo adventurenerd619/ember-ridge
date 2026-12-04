@@ -25,7 +25,8 @@ npm start          # build and launch in Electron (saves to %APPDATA%\ember-ridg
 | `npm run dist:linux` | SteamOS / Linux x64 `tar.gz` with installer and Steam art |
 | `npm run android:build` | Signed Android APK in `dist/` (`android:bundle` for a Google Play `.aab`) |
 | `npm run steam-art` | Regenerate the Steam library artwork in `steamos/art/` |
-| `npm run icon` | Regenerate the app icon (`build/icon.png`) |
+| `npm run icon` | Regenerate the app icon (`build/icon.png`, `steamos/ember-ridge.png`) from `iconSvg()` in `art/campfire.ts` |
+| `npm run icon:android` | Same, plus the Android launcher icons and splash screens (`android:build` and `android:bundle` run it for you) |
 | `npm run typecheck` | TypeScript check |
 
 ## Builds
@@ -145,7 +146,8 @@ The mascot is a realistically painted Sasquatch standing at the tree line beside
 - **Realistic materials:** wood grain generated from SVG noise (`ui/materials.ts`) on the HUD rail, the trail sign, the top rail and dialogs; dark glass plaques in brass bezels; bevelled buttons with icons; a glowing ember SPIN orb in a brass ring with circling arrows (they spin while the reels do); jackpots on glass with a light sweep; the WIN plaque glows after a win.
 - **Realistic icons** (`art/symbols.ts`): the reel symbols are painted objects that still read as icons: a fur-textured bear, a canvas tent, a cedar canoe, leather boots, an enamel mug, brushed-metal and brass gear, a felt ranger hat with a WILD tag, a cratered moon, scorched parchment and a reeded ember coin. They get noise-based surface texture, specular bevels and soft drop shadows.
 - **Painted scenes:** the dusk and night backdrops have craggy, hazy mountain layers, needled pines, cloud banks, a lake that mirrors the ridge, and glass bulbs on the string lights. The Trail Map is aged parchment with a torn, scorched edge, paper grain and watercolour washes. Its landmarks and the tokens they reveal are painted to match the reel icons, and the tokens sit in brass rims.
-- Art previews for checking changes: `npx electron scripts/preview-symbols.cjs out.png`, plus `preview-scenes.cjs`, `preview-trailmap.cjs` and `preview-sasquatch.cjs`.
+- **Campfire and app icon** (`art/campfire.ts`): a ring of firelit river stones, barked logs charred and glowing where they meet, and a bed of live coals under wispy flame sprites. The app icon is the same painted campfire under a starry sky over the ridge, in a brass bezel like the HUD's. It is rendered through Electron (`scripts/make-icon.cjs`) so the SVG textures and lighting come out exactly as in the game.
+- Art previews for checking changes: `npx electron scripts/preview-symbols.cjs out.png`, plus `preview-scenes.cjs`, `preview-trailmap.cjs`, `preview-sasquatch.cjs` and `preview-campfire.cjs`.
 
 ## Polish
 
