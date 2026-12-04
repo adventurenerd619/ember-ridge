@@ -22,7 +22,7 @@ html, body { margin: 0; height: 100%; background: #070d0b; overflow: hidden; use
 #pixi, #pixi canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
 #ui { position: absolute; inset: 0; pointer-events: none; }
 #ui > * { pointer-events: auto; }
-#ui > #message, #ui > #toast { pointer-events: none; }
+#ui > #message, #ui > #toast, #ui > #pressPrompt, #ui > #padHints { pointer-events: none; }
 
 /* wood texture: layered stripes read as planks with grain */
 .woodbg { background: repeating-linear-gradient(176deg, rgba(0,0,0,0.0) 0 9px, rgba(0,0,0,0.12) 9px 11px, rgba(255,210,150,0.04) 11px 16px), linear-gradient(#8a5530, #5e361c); }
@@ -329,3 +329,19 @@ table.stats th { color: var(--amber); font-family: var(--sign); letter-spacing: 
 table.hall td:last-child { font-weight: normal; font-size: 18px; }
 table.hall td:nth-child(4) { text-align: left; font-weight: normal; }
 .graph svg { display: block; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(201,154,74,0.35); }
+
+/* ---------- "Press SPIN" on the reel frame (a feature is waiting for the player) ---------- */
+#pressPrompt { position: absolute; left: 50%; top: calc(var(--reel-top) - 30px); transform: translate(-50%, -50%); z-index: 6; white-space: nowrap;
+  font-size: 30px; letter-spacing: 2px; color: #fff1d6; text-shadow: 0 2px 0 var(--char); padding: 6px 30px; border-radius: 26px;
+  background: linear-gradient(180deg, rgba(60,30,10,0.95), rgba(20,10,4,0.95)); box-shadow: 0 0 0 2px #0b0604, 0 0 0 4px #c98a50, 0 0 26px rgba(255,140,40,0.55);
+  opacity: 0; transition: opacity 0.2s; }
+#pressPrompt.show { opacity: 1; animation: promptPulse 1.1s ease-in-out infinite alternate; }
+@keyframes promptPulse { from { box-shadow: 0 0 0 2px #0b0604, 0 0 0 4px #c98a50, 0 0 14px rgba(255,140,40,0.35); } to { box-shadow: 0 0 0 2px #0b0604, 0 0 0 4px #ffd27a, 0 0 34px rgba(255,170,60,0.9); } }
+#stage.portrait #pressPrompt { font-size: 32px; }
+
+/* ---------- controller button guide ---------- */
+#padHints { display: none; }
+body.pad-mode #padHints { display: grid; grid-template-columns: auto auto auto auto; gap: 4px 12px; align-items: center; position: absolute; left: 24px; top: 22px; z-index: 5;
+  padding: 10px 16px; border-radius: 14px; font-size: 19px; color: var(--cream); background: rgba(12,8,4,0.82); box-shadow: 0 0 0 1px #0b0604, 0 0 0 3px rgba(201,138,80,0.7); }
+#padHints b { color: var(--glow); font-weight: bold; text-align: right; }
+body.pad-mode #stage.portrait #padHints { display: none; }

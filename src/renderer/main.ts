@@ -84,6 +84,8 @@ class Game {
   book!: StatsBook;
   /** the control the D-pad has highlighted in an open panel or menu */
   padCursor: HTMLElement | null = null;
+  /** a controller is in use: prompts say "A" instead of "SPIN" and the button guide shows */
+  padMode = false;
   /** last time the player did anything (time played only counts while someone is playing) */
   lastInput = Date.now();
 
@@ -145,6 +147,7 @@ class Game {
     this.app.ticker.add(() => this.pad.poll(performance.now()));
     platform.onBackButton(() => this.onBack());
     if (!platform.canToggleFullscreen()) this.hud.btnFull.style.display = 'none';
+    setInterval(() => this.refreshPadHints(), 300);
     window.addEventListener('beforeunload', () => writeSave(this.save, true));
     document.body.dataset.platform = platform.platformName;
 
@@ -338,7 +341,7 @@ class Game {
     hd.addInput.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); this.addCustomFunds(); } };
     hd.addBtn.onclick = () => this.addCustomFunds();
     document.addEventListener('pointerdown', (e) => {
-      document.body.classList.remove('pad-mode');
+      this.setPadMode(false);
       const t = e.target as HTMLElement;
       if (!t.closest('.popmenu') && !t.closest('#hud') && !t.closest('#topbar')) this.closeMenus();
     });
@@ -592,7 +595,7 @@ class Game {
   /** One controller button press (standard layout, see gamepad.ts). */
   onPad(b: number) {
     this.lastInput = Date.now();
-    document.body.classList.add('pad-mode'); // controller highlights show until the mouse or a finger is used
+    this.setPadMode(true); // controller highlights, wording and the guide stay until the mouse or a finger is used
     // Start opens Menu & Settings, and closes whatever is open
     if (b === PAD.START) {
       if (this.padScope()) this.closeTop();
@@ -746,7 +749,33 @@ class Game {
     for (const k of JACKPOT_TIERS) hd.jackpots[k].textContent = fmt(JACKPOTS[k] * this.bet);
   }
 
-  setMessage(t: string) { this.hud.message.textContent = t; }
+  setMessage(t: string) { this.hud.message.dataset.raw = t; this.hud.message.textContent = this.promptText(t); }
+  /** Prompts say SPIN; with a controller in hand they say A. */
+  promptText(t: string) {
+    if (!this.padMode) return t;
+    return t.replace(/Press SPIN or Space/g, 'Press A').replace(/Press SPIN/g, 'Press A').replace(/press SPIN/g, 'press A');
+  }
+  setPadMode(on: boolean) {
+    if (this.padMode === on) return;
+    this.padMode = on;
+    document.body.classList.toggle('pad-mode', on);
+    // reword what is on screen now
+    const m = this.hud.message, p = this.hud.pressPrompt;
+    if (m.dataset.raw) m.textContent = this.promptText(m.dataset.raw);
+    if (p.dataset.raw) p.textContent = this.promptText(p.dataset.raw);
+    this.refreshPadHints();
+  }
+  /** The controller button guide for what is on screen: the game, a dialog or menu, or a feature. */
+  refreshPadHints() {
+    if (!this.padMode) return;
+    const pairs: [string, string][] = this.padScope()
+      ? [['D-pad', 'move'], ['A', 'select'], ['B', 'close'], ...(this.book?.isOpen() || this.paytable?.modal.isOpen() ? [['LB / RB', 'page'] as [string, string]] : []), ...(this.book?.isOpen() ? [['LT / RT', 'session / all'] as [string, string]] : [])]
+      : this.pickWaiter ? [['A', 'pick a spot'], ['Start', 'menu']]
+      : this.busy ? [['A', this.pressWaiter ? 'spin / continue' : 'stop / skip'], ['B', 'skip ahead']]
+      : [['A', 'spin'], ['X', 'autoplay 25'], ['Y', 'buy a bonus'], ['Start', 'menu'], ['D-pad', 'bet'], ['LB / RB', 'credit value'], ['LT', 'credits / $'], ['RT', 'turbo'], ['B', 'back'], ['View', 'sound']];
+    const html = pairs.map(([k, v]) => `<b>${k}</b><span>${v}</span>`).join('');
+    if (this.hud.padHints.innerHTML !== html) this.hud.padHints.innerHTML = html;
+  }
   toast(t: string, ms = 3500) {
     const el = this.hud.toast;
     el.textContent = t;
@@ -971,7 +1000,7 @@ class Game {
     const tier = WIN_TIERS.find((t) => amount / bet >= t.x);
     if (tier) await this.celebrateWin(amount, bet, title, 0, new Skipper(), false);
     if (tier && !alwaysBanner) return;
-    const close = this.overlays.banner(title.toUpperCase(), lines, { prompt: 'Press SPIN to continue', titleColor });
+    const close = this.overlays.banner(title.toUpperCase(), lines, { prompt: this.promptText('Press SPIN to continue'), titleColor });
     this.audio.win(amount > 0 ? 3 : 0);
     await Promise.race([this.waitPress('OK'), wait(this.turbo ? 2500 : 5000)]);
     if (this.pressWaiter) { this.pressWaiter = null; this.hud.spinLabel.textContent = 'SPIN'; this.hud.spinBtn.classList.remove('ready'); }
@@ -981,12 +1010,14 @@ class Game {
   // ======================= Campfire Hold & Spin =======================
 
   /** Waits for SPIN / Space / a tap on the game. The SPIN button reads `label` meanwhile. */
-  waitPress(label = 'START'): Promise<void> {
-    const b = this.hud.spinBtn;
+  waitPress(label = 'START', prompt?: string): Promise<void> {
+    const b = this.hud.spinBtn, p = this.hud.pressPrompt;
     this.hud.spinLabel.textContent = label;
     b.classList.remove('busy');
     b.classList.add('ready');
+    if (prompt) { p.dataset.raw = prompt; p.textContent = this.promptText(prompt); p.classList.add('show'); }
     return new Promise<void>((res) => { this.pressWaiter = res; }).then(() => {
+      p.classList.remove('show');
       this.hud.spinLabel.textContent = 'SPIN';
       b.classList.remove('ready');
       b.classList.toggle('busy', this.busy);
@@ -1038,7 +1069,7 @@ class Game {
     const balanceBefore = this.shownBalance;
     this.setMessage(`${start} Ember Coins! Campfire Hold & Spin`);
     const close = this.overlays.banner('CAMPFIRE HOLD & SPIN', [`${start} Ember Coins lock in place`, `${HOLD_SPIN.respins} respins · every new coin resets them to ${HOLD_SPIN.respins}`],
-      { prompt: 'Press SPIN to start' });
+      { prompt: this.promptText('Press SPIN to start') });
     this.audio.coinLand();
     await this.waitPress('START');
     await close();
@@ -1058,7 +1089,7 @@ class Game {
     for (const step of h.respins) {
       // the player spins each respin
       this.setMessage(`Press SPIN to respin · ${locked} coins locked`);
-      await this.waitPress('SPIN');
+      await this.waitPress('SPIN', 'Press SPIN to respin');
       this.hurry = false;
       const fast = this.turbo;
       this.audio.respinStart();
@@ -1110,7 +1141,7 @@ class Game {
       this.fire.puff(60);
       this.burst.spread = 500; this.burst.spawn(120, L.cx, L.cy, true);
       await this.hold.grand(total);
-      const closeG = this.overlays.banner('GRAND JACKPOT', [fmt(JACKPOTS.GRAND * bet), 'All 15 spots filled!'], { titleColor: '#ffe066', prompt: 'Press SPIN' });
+      const closeG = this.overlays.banner('GRAND JACKPOT', [fmt(JACKPOTS.GRAND * bet), 'All 15 spots filled!'], { titleColor: '#ffe066', prompt: this.promptText('Press SPIN') });
       await this.waitPress('OK');
       if (this.pressWaiter) { this.pressWaiter = null; this.hud.spinLabel.textContent = 'SPIN'; this.hud.spinBtn.classList.remove('ready'); }
       await closeG();
@@ -1146,7 +1177,7 @@ class Game {
     const before = this.winShown, balanceBefore = this.shownBalance;
     this.setMessage('Trail Maps on reels 1, 3 and 5! Trail Map bonus');
     this.audio.mapLand(3);
-    const close = this.overlays.banner('TRAIL MAP BONUS', ['Hike the ridge and pick hidden spots', `${3} safe picks · after that, watch out for bears!`], { prompt: 'Press SPIN to start' });
+    const close = this.overlays.banner('TRAIL MAP BONUS', ['Hike the ridge and pick hidden spots', `${3} safe picks · after that, watch out for bears!`], { prompt: this.promptText('Press SPIN to start') });
     await this.waitPress('START');
     await close();
 
@@ -1243,7 +1274,7 @@ class Game {
     this.setMessage(`${f.moons} Full Moons! Night-Sky Free Spins`);
     this.audio.moonLand(5);
     const close = this.overlays.banner('NIGHT-SKY FREE SPINS', [`${f.initial} free spins`, `${f.moons} Full Moons · Shooting Stars drop Wild Multipliers`],
-      { prompt: 'Press SPIN to start', titleColor: '#cfe8ff' });
+      { prompt: this.promptText('Press SPIN to start'), titleColor: '#cfe8ff' });
     await this.waitPress('START');
     await close();
 
@@ -1266,7 +1297,7 @@ class Game {
       const s = f.spins[i];
       const shownAwarded = s.retrigger ? s.awarded - FREE_SPINS.retriggerSpins : s.awarded;
       // the player spins each free spin
-      await this.waitPress('SPIN');
+      await this.waitPress('SPIN', i === 0 ? 'Press SPIN for your first free spin' : 'Press SPIN for the next free spin');
       this.hurry = false;
       const fast = this.turbo;
       this.fsView.set(i + 1, shownAwarded, total);

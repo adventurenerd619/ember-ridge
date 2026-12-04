@@ -39,6 +39,10 @@ export interface Hud {
   autoMenu: HTMLElement; denomMenu: HTMLElement; soundMenu: HTMLElement;
   confirm: Modal; confirmText: HTMLElement; confirmYes: HTMLButtonElement; confirmNo: HTMLButtonElement;
   toast: HTMLElement;
+  /** "Press SPIN" pill on the reel frame while a feature waits for the player */
+  pressPrompt: HTMLElement;
+  /** controller button guide (shown only while a controller is in use) */
+  padHints: HTMLElement;
   debug: HTMLElement; debugBody: HTMLElement;
   jackpots: Record<JackpotTier, HTMLElement>; jackpotEls: Record<JackpotTier, HTMLElement>;
 }
@@ -158,6 +162,8 @@ export function buildHud(root: HTMLElement): Hud {
   const debugBody = h('div', { class: 'dbg-body' });
   const debug = h('div', { id: 'debug' }, h('h3', {}, 'Debug (Ctrl+D)'), debugBody);
   const toast = h('div', { id: 'toast' });
+  const pressPrompt = h('div', { id: 'pressPrompt', role: 'status' });
+  const padHints = h('div', { id: 'padHints', 'aria-hidden': 'true' });
 
   // the four jackpots, always above the reels
   const jackpots = {} as Record<JackpotTier, HTMLElement>, jackpotEls = {} as Record<JackpotTier, HTMLElement>;
@@ -168,11 +174,11 @@ export function buildHud(root: HTMLElement): Hud {
     jpBar.append(jackpotEls[k]);
   }
 
-  root.append(jpBar, topBar, side, message, hud, autoMenu, denomMenu, soundMenu, confirm.bg, addFunds.bg, buy.bg, settings.bg, debug, toast);
+  root.append(jpBar, topBar, side, message, hud, autoMenu, denomMenu, soundMenu, confirm.bg, addFunds.bg, buy.bg, settings.bg, pressPrompt, padHints, debug, toast);
   return {
     root, balance: bal.v, bet: betB.v, win: winB.v, winLabel: winB.l, message,
     spinBtn, autoBtn, turboBtn, spinLabel, autoLabel: auto.l, betMinus, betPlus, btnDenom, btnMoney, btnReset, btnAdd, addFunds, addPresets, addInput, addUnit, addHint, addBtn, addNote, btnInfo, btnMute, btnFull, btnStats, btnMenu, buyBtn, buy, buyCards,
     settings, menuRules, menuStats, menuFunds, menuFull, soundBox, motionSel, btnNewSession, btnResetStats, side,
-    autoMenu, denomMenu, soundMenu, confirm, confirmText, confirmYes, confirmNo, toast, debug, debugBody, jackpots, jackpotEls,
+    autoMenu, denomMenu, soundMenu, confirm, confirmText, confirmYes, confirmNo, toast, pressPrompt, padHints, debug, debugBody, jackpots, jackpotEls,
   };
 }

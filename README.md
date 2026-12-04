@@ -72,7 +72,7 @@ All three are built on this Windows PC with the tools Sakura Fortune already use
 | BUY | Buy a Bonus: Campfire Hold & Spin, Night-Sky Free Spins or the Trail Map at a set price (see below) |
 | TURBO | Faster reels and animations |
 | ⓘ / 📊 / ☰ / 🔊 / ⛶ | Paytable & rules · the Camp Log (stats) · Menu & Settings · the Sound menu (Sound on/off plus Master, Music, Fire & crickets and Effects sliders) · Fullscreen |
-| **Controller** | A: spin / start / pick / OK · B: back · X: autoplay 25 · Y: buy a bonus · Start: Menu & Settings · D-pad: bet · LB/RB: credit value · LT: credits/$ · RT: turbo · View: sound on/off. In any dialog or menu the D-pad moves a highlight between its buttons and sliders (left/right moves a highlighted slider), A selects and B closes; in the rules and the Camp Log LB/RB turn the page and LT/RT switch this session / all time (Steam Deck, Xbox/PlayStation pads, Android controllers) |
+| **Controller** | A: spin / start / pick / OK · B: back · X: autoplay 25 · Y: buy a bonus · Start: Menu & Settings · D-pad: bet · LB/RB: credit value · LT: credits/$ · RT: turbo · View: sound on/off. In any dialog or menu the D-pad moves a highlight between its buttons and sliders (left/right moves a highlighted slider), A selects and B closes; in the rules and the Camp Log LB/RB turn the page and LT/RT switch this session / all time. While a controller is in use, prompts say "Press A" and a button guide for what is on screen shows in the top-left corner (landscape); touching the screen or the mouse switches back (Steam Deck, Xbox/PlayStation pads, Android controllers) |
 | **Ctrl+D** | Debug panel (dev builds): force a line win, a Big/Mega/Epic Win, Hold & Spin (many coins, MINI, MINOR, MAJOR or the GRAND), the Trail Map (long hike, ×2, Bear Spray save, Bear ending), both features on one spin, Free Spins (3, 4 or 5 Moons, a star every spin, a retrigger) or anticipation |
 
 ## Project layout
@@ -128,7 +128,7 @@ All art, music and sound are generated in code for this project.
 ## Campfire Hold & Spin
 
 - **3 or more Ember Coins** anywhere start it (`HOLD_SPIN.triggerCount`). Press SPIN to begin.
-- The coins lock, the reels clear and the campfire roars. **3 respins**, each one spun by the player (press SPIN); every new coin resets them to 3.
+- The coins lock, the reels clear and the campfire roars. **3 respins**, each one spun by the player: a pulsing "Press SPIN to respin" sits on the reel frame while it waits (free spins do the same). Every new coin resets them to 3.
 - **Sasquatch Stomp:** on a respin where no coin lands, the Sasquatch may stomp (`stompChance` 12%, at most once per feature, `maxStomps`). He rears up, roars and slams the ground: the screen shakes and **1–3 Ember Coins** tumble into empty spots, resetting the respins to 3. It happens in about 43% of features.
 - Each empty spot catches a coin with chance `landChance` + `heatPerCoin` × coins already locked (the fire grows as the grid fills).
 - Coins show 1×–15× the bet, or a **MINI 20×**, **MINOR 50×** or **MAJOR 200×** jackpot. Filling all 15 spots adds the **GRAND 1,000×** on top of every coin.
