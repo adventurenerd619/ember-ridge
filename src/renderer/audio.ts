@@ -37,7 +37,11 @@ export class Audio {
     this.verbIn = c.createGain();
     this.verbIn.gain.value = 0.28;
     this.verb.buffer = this.impulse(2.2, 2.6);
-    this.music.connect(this.master);
+    // the guitar gets a gentle treble cut (about 7 dB less treble overall than before, with the softer string)
+    // so it sits warm and round under the effects
+    const warm = c.createBiquadFilter();
+    warm.type = 'highshelf'; warm.frequency.value = 3000; warm.gain.value = -3;
+    this.music.connect(warm).connect(this.master);
     this.amb.connect(this.master);
     this.sfx.connect(this.master);
     this.verbIn.connect(this.verb).connect(this.master);
@@ -79,18 +83,30 @@ export class Audio {
     return b;
   }
 
-  /** Karplus-Strong plucked string, cached per MIDI note. */
+  /**
+   * Karplus-Strong plucked string, cached per MIDI note. Played with the flesh of a finger rather
+   * than a pick: the noise that starts the string is smoothed first (no scratchy attack), and each
+   * pass round the loop is damped with a gentle 3-point average, so the tone is warm and round.
+   */
   private string(m: number) {
     let b = this.strings.get(m);
     if (b) return b;
     const c = this.ctx, sr = c.sampleRate, len = Math.floor(sr * 3);
     b = c.createBuffer(1, len, sr);
     const d = b.getChannelData(0);
-    const N = Math.max(2, Math.round(sr / mtof(m)));
-    let prev = 0;
-    for (let i = 0; i < N; i++) { const n = Math.random() * 2 - 1; d[i] = (n + prev) * 0.5; prev = n; } // slightly soft pick
-    const decay = 0.996 - Math.max(0, m - 60) * 0.0004;
-    for (let i = N; i < len; i++) d[i] = (d[i - N] + d[i - N + 1 < i ? i - N + 1 : i - N]) * 0.5 * decay;
+    const N = Math.max(3, Math.round(sr / mtof(m)));
+    // smoothed excitation: white noise through two passes of a one-pole low-pass, then centred
+    let lp1 = 0, lp2 = 0, mean = 0;
+    for (let i = 0; i < N; i++) { lp1 += 0.6 * (Math.random() * 2 - 1 - lp1); lp2 += 0.6 * (lp1 - lp2); d[i] = lp2; mean += lp2; }
+    mean /= N;
+    let peak = 0;
+    for (let i = 0; i < N; i++) { d[i] -= mean; peak = Math.max(peak, Math.abs(d[i])); }
+    for (let i = 0; i < N; i++) d[i] *= 0.9 / (peak || 1);
+    const decay = 0.9975 - Math.max(0, m - 60) * 0.0004;
+    for (let i = N; i < len; i++) {
+      const a = d[i - N - 1 >= 0 ? i - N - 1 : i - N], k = d[i - N], z = d[i - N + 1];
+      d[i] = (0.25 * a + 0.5 * k + 0.25 * z) * decay;
+    }
     this.strings.set(m, b);
     return b;
   }
@@ -101,11 +117,12 @@ export class Audio {
     src.buffer = this.string(m);
     src.playbackRate.value = 1 + (Math.random() - 0.5) * 0.004; // no two plucks quite identical
     const g = c.createGain();
-    g.gain.setValueAtTime(vol, when);
+    g.gain.setValueAtTime(0, when);
+    g.gain.linearRampToValueAtTime(vol, when + 0.004);
     g.gain.setTargetAtTime(0, when + 2.2, 0.3);
-    // harder plucks are brighter; the body adds warmth around 200 Hz
+    // harder plucks are a little brighter; the body adds warmth around 200 Hz
     const lp = c.createBiquadFilter();
-    lp.type = 'lowpass'; lp.frequency.value = 1800 + vol * 6500; lp.Q.value = 0.5;
+    lp.type = 'lowpass'; lp.frequency.value = 1700 + vol * 5000; lp.Q.value = 0.45;
     const body = c.createBiquadFilter();
     body.type = 'peaking'; body.frequency.value = 210; body.Q.value = 1.4; body.gain.value = 4;
     const p = c.createStereoPanner();

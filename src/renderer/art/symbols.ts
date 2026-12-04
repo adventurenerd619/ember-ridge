@@ -6,7 +6,8 @@
  * - material textures (fur, canvas, leather, enamel, wood, brushed metal, felt, paper) made from
  *   fractal noise multiplied into the shape;
  * - an embossed bevel (specular lighting on the blurred alpha) for metal, glass and badges;
- * - a soft drop shadow under every icon instead of a black outline.
+ * - a soft drop shadow under every icon instead of a black outline, a warm light edge round its silhouette
+ *   and a little extra colour and brightness, so each one stands off the dark reels.
  * Lighting is shared: a cool key light from the upper left, warm firelight rimming the right edge.
  */
 import { DISPLAY_FONT } from './fonts';
@@ -46,7 +47,16 @@ function bevel(id: string, blur = 3, surface = 4, k = 0.7, lx = 50, ly = 20) {
 }
 
 const BASE = `
-  <filter id="drop" x="-25%" y="-25%" width="150%" height="160%"><feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#000" flood-opacity="0.6"/></filter>
+  <filter id="drop" x="-25%" y="-25%" width="150%" height="160%" color-interpolation-filters="sRGB">
+    <feMorphology in="SourceAlpha" operator="dilate" radius="2.5" result="dil"/>
+    <feGaussianBlur in="dil" stdDeviation="5" result="gb"/>
+    <feFlood flood-color="#ffe9c0" flood-opacity="0.42"/><feComposite in2="gb" operator="in" result="glow"/>
+    <feGaussianBlur in="SourceAlpha" stdDeviation="4" result="sb"/><feOffset in="sb" dy="6" result="so"/>
+    <feFlood flood-color="#000" flood-opacity="0.7"/><feComposite in2="so" operator="in" result="shadow"/>
+    <feColorMatrix in="SourceGraphic" type="saturate" values="1.15" result="sat"/>
+    <feComponentTransfer in="sat" result="pop"><feFuncR type="linear" slope="1.08" intercept="0.01"/><feFuncG type="linear" slope="1.08" intercept="0.01"/><feFuncB type="linear" slope="1.08" intercept="0.01"/></feComponentTransfer>
+    <feMerge><feMergeNode in="glow"/><feMergeNode in="shadow"/><feMergeNode in="pop"/></feMerge>
+  </filter>
   <filter id="blur1" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.2"/></filter>
   <filter id="blur3" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
   <filter id="blur6" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>`;

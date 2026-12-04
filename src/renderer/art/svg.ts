@@ -66,6 +66,10 @@ export function frameSvg(w: number, h: number, pad = 36, cols = 5, night = false
      <polygon points="${pts}" fill="none" stroke="#1d0f05" stroke-width="2.5"/>`;
   let cols_ = '';
   const cw = iw / cols;
+  // a soft pool of light behind each cell, so every symbol sits on a lighter spot
+  const ch = ih / 3;
+  let cells = `<radialGradient id="cellLight" cx="0.5" cy="0.45" r="0.6"><stop offset="0" stop-color="${night ? '#2c3c66' : '#2f5040'}" stop-opacity="0.75"/><stop offset="0.6" stop-color="${night ? '#1c2848' : '#1e3a2e'}" stop-opacity="0.35"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>`;
+  for (let c = 0; c < cols; c++) for (let r = 0; r < 3; r++) cells += `<rect x="${pad + c * cw + 4}" y="${pad + r * ch + 4}" width="${cw - 8}" height="${ch - 8}" rx="18" fill="url(#cellLight)"/>`;
   for (let c = 1; c < cols; c++) cols_ += `<rect x="${pad + c * cw - 2}" y="${pad}" width="4" height="${ih}" fill="#000" opacity="0.35"/><rect x="${pad + c * cw + 2}" y="${pad}" width="1.5" height="${ih}" fill="#ffb347" opacity="0.06"/>`;
   const bracket = (x: number, y: number, sx: number, sy: number) => `<g transform="translate(${x} ${y}) scale(${sx} ${sy})">
      <path d="M0 0 H52 V14 H14 V52 H0 Z" fill="#2b2622" stroke="#0d0b09" stroke-width="2"/>
@@ -78,6 +82,7 @@ export function frameSvg(w: number, h: number, pad = 36, cols = 5, night = false
     <linearGradient id="bed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${night ? '#0a1222' : '#0f1b17'}"/><stop offset="0.5" stop-color="${night ? '#101a30' : '#15261f'}"/><stop offset="1" stop-color="${night ? '#0a1222' : '#0c1713'}"/></linearGradient>
   </defs>
   <rect x="${pad - 4}" y="${pad - 4}" width="${iw + 8}" height="${ih + 8}" fill="url(#bed)" opacity="0.93"/>
+  ${cells}
   ${cols_}
   ${plank(`0,0 ${w},0 ${w - pad},${pad} ${pad},${pad}`, 'pt', 0, 0, w, pad, true, 1)}
   ${plank(`0,${h} ${w},${h} ${w - pad},${h - pad} ${pad},${h - pad}`, 'pb', 0, h - pad, w, pad, true, 2)}
