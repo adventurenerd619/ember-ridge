@@ -161,7 +161,8 @@ html, body { margin: 0; height: 100%; background: #070d0b; overflow: hidden; use
 
 /* ---------- portrait (phones held upright) ---------- */
 #stage.portrait #side { display: none; }
-#stage.portrait #topbar { top: auto; bottom: 470px; right: 50%; transform: translateX(50%); }
+/* phones: the rail stands up along the right edge, between the campfire and the screen edge, just above the HUD */
+#stage.portrait #topbar { top: auto; bottom: 420px; right: 12px; transform: none; flex-direction: column; padding: 10px 6px; }
 #stage.portrait #message { width: 1000px; font-size: 30px; top: calc(var(--reel-bottom) + 56px); white-space: normal; }
 #stage.portrait #hud { flex-wrap: wrap; justify-content: center; width: 1040px; gap: 14px 16px; bottom: 20px; padding: 16px; }
 #stage.portrait .plaque { min-width: 300px; }
@@ -172,7 +173,7 @@ html, body { margin: 0; height: 100%; background: #070d0b; overflow: hidden; use
 #stage.portrait #denomMenu { bottom: 280px; left: 60px; }
 /* Sound menu: under the top rail (above it on phones) */
 #soundMenu { top: 104px; right: 28px; width: 330px; }
-#stage.portrait #soundMenu { top: auto; bottom: 550px; right: 50%; transform: translateX(50%); }
+#stage.portrait #soundMenu { top: auto; bottom: 420px; right: 100px; transform: none; }
 .sound-switch { font-size: 22px; opacity: 0.75; }
 .sound-switch.on { opacity: 1; }
 .vol-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; color: var(--cream); font-size: 19px; }
@@ -345,3 +346,10 @@ body.pad-mode #padHints { display: grid; grid-template-columns: auto auto auto a
   padding: 10px 16px; border-radius: 14px; font-size: 19px; color: var(--cream); background: rgba(12,8,4,0.82); box-shadow: 0 0 0 1px #0b0604, 0 0 0 3px rgba(201,138,80,0.7); }
 #padHints b { color: var(--glow); font-weight: bold; text-align: right; }
 body.pad-mode #stage.portrait #padHints { display: none; }
+
+/* Menu & Settings: controllers and Quit */
+.pads { display: flex; flex-direction: column; gap: 4px; font-family: var(--body); font-size: 20px; }
+.pad-line::before { content: '🎮 '; }
+.pad-line.none { opacity: 0.7; }
+.pad-line.none::before { content: ''; }
+.quit-row { margin-top: 26px; }

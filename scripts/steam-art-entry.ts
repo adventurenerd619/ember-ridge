@@ -105,8 +105,8 @@ function embers(ctx: CanvasRenderingContext2D, ember: HTMLImageElement, w: numbe
     out.capsuleTall = c.toDataURL('image/png');
   }
 
-  // square icon 512x512 (the Ember Coin)
-  { const c = canvas(512, 512), x = c.getContext('2d')!; x.drawImage(coin, 0, 0, 512, 512); out.icon = c.toDataURL('image/png'); }
+  // square icon 512x512: the app icon (the painted campfire in its brass bezel)
+  { const c = canvas(512, 512), x = c.getContext('2d')!; x.drawImage(await load(A.iconSvg()), 0, 0, 512, 512); out.icon = c.toDataURL('image/png'); }
   return out;
 };
 (window as any).artReady = true;

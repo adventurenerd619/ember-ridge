@@ -25,7 +25,8 @@ export class FreeSpinsView extends Container {
     this.total.position.set(L.reelX + REELS_W / 2 + 24, L.reelY + REELS_H + 62);
   }
   set(spin: number, awarded: number, total: number) {
-    this.counter.text = `FREE SPIN ${spin} OF ${awarded}`;
+    // before the first spin: how many there are; then which one this is
+    this.counter.text = spin === 0 ? `${awarded} FREE SPINS` : `FREE SPIN ${spin} OF ${awarded}`;
     this.total.text = `TOTAL ${fmt(total)}`;
   }
   /** The +5 flash on a retrigger. */

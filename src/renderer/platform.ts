@@ -41,6 +41,12 @@ export function toggleFullscreen() {
 export function onBackButton(cb: () => void) {
   if (isNative) void App.addListener('backButton', cb);
 }
+/** Quit is offered where an app can close itself: the desktop / Steam Deck build and Android. */
+export const canQuit = () => isElectron || isAndroid;
+export function quit() {
+  if (isElectron) electronApi!.quit();
+  else if (isAndroid) void App.exitApp();
+}
 /** Android: send the app to the background (the back button with nothing left to close). */
 export function minimize() { if (isAndroid) void App.minimizeApp(); }
 

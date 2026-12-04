@@ -282,6 +282,13 @@ class Game {
     };
     hd.btnNewSession.onclick = () => { this.audio.click(); this.newSession(); };
     hd.btnResetStats.onclick = () => { this.audio.click(); this.askResetStats(); };
+    hd.btnQuit.onclick = () => {
+      this.audio.click();
+      this.confirm('Quit Ember Ridge? Your balance and records are saved.', () => { writeSave(this.save, true); platform.quit(); });
+    };
+    if (!platform.canQuit()) hd.btnQuit.parentElement!.style.display = 'none';
+    // the controller list follows pads being plugged in, paired or switched off
+    for (const ev of ['gamepadconnected', 'gamepaddisconnected'] as const) window.addEventListener(ev, () => { if (hd.settings.isOpen()) this.listPads(); });
     if (!platform.canToggleFullscreen()) hd.menuFull.style.display = 'none';
     hd.betMinus.onclick = () => this.changeBet(-1);
     hd.betPlus.onclick = () => this.changeBet(1);
@@ -373,8 +380,22 @@ class Game {
     const hd = this.hud;
     this.buildSoundControls(hd.soundBox);
     hd.motionSel.value = this.save.settings.motion;
+    this.listPads();
     hd.settings.open();
     this.setPadCursor(hd.menuRules);
+  }
+  /** Menu & Settings: the controllers connected right now. */
+  listPads() {
+    const pads = (navigator.getGamepads?.() ?? []).filter((p): p is Gamepad => !!p && p.connected);
+    const box = this.hud.padList;
+    box.replaceChildren();
+    const line = (t: string, cls = '') => Object.assign(document.createElement('div'), { className: 'pad-line ' + cls, textContent: t });
+    if (!pads.length) { box.append(line('No controller connected. Plug one in or pair it, then press any button.', 'none')); return; }
+    for (const p of pads) {
+      // browsers report names like "Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)"
+      const name = p.id.replace(/\s*\(.*\)\s*$/, '').trim() || 'Controller';
+      box.append(line(`${name}${p.mapping === 'standard' ? '' : ' (non-standard layout: some buttons may differ)'}`));
+    }
   }
   newSession() {
     this.save.session = newStats(this.save.balance);

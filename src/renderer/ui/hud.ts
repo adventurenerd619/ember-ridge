@@ -35,6 +35,7 @@ export interface Hud {
   buyBtn: HTMLButtonElement; buy: Modal; buyCards: Record<BuyKind, { price: HTMLElement; btn: HTMLButtonElement }>;
   settings: Modal; menuRules: HTMLButtonElement; menuStats: HTMLButtonElement; menuFunds: HTMLButtonElement; menuFull: HTMLButtonElement;
   soundBox: HTMLElement; motionSel: HTMLSelectElement; btnNewSession: HTMLButtonElement; btnResetStats: HTMLButtonElement;
+  padList: HTMLElement; btnQuit: HTMLButtonElement;
   side: HTMLElement;
   autoMenu: HTMLElement; denomMenu: HTMLElement; soundMenu: HTMLElement;
   confirm: Modal; confirmText: HTMLElement; confirmYes: HTMLButtonElement; confirmNo: HTMLButtonElement;
@@ -153,11 +154,15 @@ export function buildHud(root: HTMLElement): Hud {
   const motionSel = h('select', { 'aria-label': 'Motion' }, h('option', { value: 'auto' }, 'Follow system'), h('option', { value: 'on' }, 'Reduced'), h('option', { value: 'off' }, 'Full')) as HTMLSelectElement;
   const btnNewSession = btn('', 'New session');
   const btnResetStats = btn('red', 'Reset all stats');
+  const padList = h('div', { class: 'pads' });
+  const btnQuit = btn('red', 'Quit game');
   settings.body.append(
     h('div', { class: 'row menu-row' }, menuRules, menuStats, menuFunds, menuFull),
     h('h3', {}, 'Sound'), soundBox,
     h('h3', {}, 'Motion'), h('label', { class: 'setting' }, h('span', {}, 'Screen shake, sparks and bursts'), motionSel),
-    h('h3', {}, 'Camp Log'), h('div', { class: 'row' }, btnNewSession, btnResetStats));
+    h('h3', {}, 'Controllers'), padList,
+    h('h3', {}, 'Camp Log'), h('div', { class: 'row' }, btnNewSession, btnResetStats),
+    h('div', { class: 'row quit-row' }, btnQuit));
 
   const debugBody = h('div', { class: 'dbg-body' });
   const debug = h('div', { id: 'debug' }, h('h3', {}, 'Debug (Ctrl+D)'), debugBody);
@@ -178,7 +183,7 @@ export function buildHud(root: HTMLElement): Hud {
   return {
     root, balance: bal.v, bet: betB.v, win: winB.v, winLabel: winB.l, message,
     spinBtn, autoBtn, turboBtn, spinLabel, autoLabel: auto.l, betMinus, betPlus, btnDenom, btnMoney, btnReset, btnAdd, addFunds, addPresets, addInput, addUnit, addHint, addBtn, addNote, btnInfo, btnMute, btnFull, btnStats, btnMenu, buyBtn, buy, buyCards,
-    settings, menuRules, menuStats, menuFunds, menuFull, soundBox, motionSel, btnNewSession, btnResetStats, side,
+    settings, menuRules, menuStats, menuFunds, menuFull, soundBox, motionSel, btnNewSession, btnResetStats, padList, btnQuit, side,
     autoMenu, denomMenu, soundMenu, confirm, confirmText, confirmYes, confirmNo, toast, pressPrompt, padHints, debug, debugBody, jackpots, jackpotEls,
   };
 }
