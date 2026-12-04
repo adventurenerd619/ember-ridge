@@ -134,7 +134,7 @@ Simulation (4M spins): Trail Map returns **13.8%**, triggers **1 in 182**, avera
 
 ## The Sasquatch
 
-The mascot is a realistically painted Sasquatch standing at the tree line beside the reels (left side; under the reels on phones), with the campfire on the other side. He is a rig of separate parts (`src/renderer/art/sasquatch.ts`, animated in `scene/mascot.ts`): fur comes from SVG noise filters that pull the outline into shaggy strands and lay long-hair streaks over it, lit by warm firelight on one side and cool dusk on the other.
+The mascot is a realistically painted Sasquatch standing at the tree line beside the reels (left side; under the reels on phones), with the campfire on the other side. He is a rig of separate parts (`src/renderer/art/sasquatch.ts`, animated in `scene/mascot.ts`): his fur is painted lock by lock, with thousands of tapered locks of hair hanging from seeds scattered inside each body part, each one coloured by the lighting (warm firelight on the reels' side, cool dusk on the other, a form light on every part), with a short fringe all round the outline so no edge is hard. His face, hands and feet get the same paint grain and specular bevel as the reel icons. The art is generated once at startup (about 700 KB of SVG, ~30 ms).
 
 - Idles: breathing, blinking, a slow head turn; dozes off (with Z's) after 30 seconds without play.
 - Reacts: a nod for small wins, a wave for wins of 5× or more (or a tap), a bouncing cheer when a bonus lands.
