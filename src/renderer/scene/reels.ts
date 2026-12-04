@@ -97,7 +97,7 @@ export class Reels extends Container {
     this.maskG.rect(0, 0, REELS_W, REELS_H).fill(0xffffff);
     this.body.mask = this.maskG;
     for (let r = 0; r < REELS; r++) {
-      const reel = new Reel(r, () => { const p = this.randomPool[r]; return p?.[Math.floor(Math.random() * p.length)] ?? SYM.PINECONE; });
+      const reel = new Reel(r, () => { const p = this.randomPool[r]; return p?.[Math.floor(Math.random() * p.length)] ?? SYM.TROUT; });
       reel.x = r * CELL_W;
       this.reels.push(reel);
       this.body.addChild(reel);

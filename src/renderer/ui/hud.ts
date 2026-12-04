@@ -24,7 +24,8 @@ export interface Hud {
   /** the text inside SPIN (SPIN / START / PICK / OK) and AUTO (AUTO / STOP n) */
   spinLabel: HTMLElement; autoLabel: HTMLElement;
   betMinus: HTMLButtonElement; betPlus: HTMLButtonElement;
-  btnDenom: HTMLButtonElement; btnMoney: HTMLButtonElement; btnReset: HTMLButtonElement;
+  btnDenom: HTMLButtonElement; btnMoney: HTMLButtonElement; btnReset: HTMLButtonElement; btnAdd: HTMLButtonElement;
+  addFunds: Modal; addPresets: HTMLButtonElement[]; addInput: HTMLInputElement; addUnit: HTMLElement; addHint: HTMLElement; addBtn: HTMLButtonElement; addNote: HTMLElement;
   btnInfo: HTMLButtonElement; btnMute: HTMLButtonElement; btnFull: HTMLButtonElement;
   side: HTMLElement;
   autoMenu: HTMLElement; denomMenu: HTMLElement; soundMenu: HTMLElement;
@@ -65,7 +66,8 @@ export function buildHud(root: HTMLElement): Hud {
   const betB = plaque('BET', 'bet');
   const winB = plaque('WIN', 'win');
   const btnReset = h('button', { class: 'btn chip reset', title: 'Reset Balance', html: ICONS.reset.replace('width="30" height="30"', 'width="20" height="20"') + '<span>Reset</span>' }) as HTMLButtonElement;
-  bal.el.append(btnReset);
+  const btnAdd = h('button', { class: 'btn chip add', title: 'Add free play money' }, '+ Add') as HTMLButtonElement;
+  bal.el.append(h('div', { class: 'chips' }, btnAdd, btnReset));
   const betMinus = btn('round small', '−', 'Lower bet');
   const betPlus = btn('round small', '+', 'Raise bet');
   const btnDenom = btn('chip', '1¢', 'Denomination: value of one credit');
@@ -97,6 +99,20 @@ export function buildHud(root: HTMLElement): Hud {
   const confirmNo = btn('', 'Cancel');
   confirm.body.append(confirmText, h('div', { class: 'row' }, confirmYes, confirmNo));
 
+  // Add Play Money (amounts in credits or dollars, following the money toggle)
+  const addFunds = makeModal('addModal', 'Add Play Money');
+  const addPresets = [0, 1, 2].map(() => btn('gold', '')) as HTMLButtonElement[];
+  const addUnit = h('span', { class: 'unit' });
+  const addInput = h('input', { type: 'text', inputmode: 'decimal', maxlength: '9', 'aria-label': 'Amount to add' }) as HTMLInputElement;
+  const addBtn = btn('gold', 'Add');
+  const addHint = h('div', { class: 'hint' });
+  const addNote = h('p', { class: 'note' });
+  addFunds.body.append(
+    h('p', {}, 'Free fictional money for play. It has no cash value and nothing can be bought with it.'),
+    h('div', { class: 'row presets' }, ...addPresets),
+    h('div', { class: 'row custom' }, addUnit, addInput, addBtn),
+    addHint, addNote);
+
   const debugBody = h('div', { class: 'dbg-body' });
   const debug = h('div', { id: 'debug' }, h('h3', {}, 'Debug (Ctrl+D)'), debugBody);
   const toast = h('div', { id: 'toast' });
@@ -110,10 +126,10 @@ export function buildHud(root: HTMLElement): Hud {
     jpBar.append(jackpotEls[k]);
   }
 
-  root.append(jpBar, topBar, side, message, hud, autoMenu, denomMenu, soundMenu, confirm.bg, debug, toast);
+  root.append(jpBar, topBar, side, message, hud, autoMenu, denomMenu, soundMenu, confirm.bg, addFunds.bg, debug, toast);
   return {
     root, balance: bal.v, bet: betB.v, win: winB.v, winLabel: winB.l, message,
-    spinBtn, autoBtn, turboBtn, spinLabel, autoLabel: auto.l, betMinus, betPlus, btnDenom, btnMoney, btnReset, btnInfo, btnMute, btnFull, side,
+    spinBtn, autoBtn, turboBtn, spinLabel, autoLabel: auto.l, betMinus, betPlus, btnDenom, btnMoney, btnReset, btnAdd, addFunds, addPresets, addInput, addUnit, addHint, addBtn, addNote, btnInfo, btnMute, btnFull, side,
     autoMenu, denomMenu, soundMenu, confirm, confirmText, confirmYes, confirmNo, toast, debug, debugBody, jackpots, jackpotEls,
   };
 }

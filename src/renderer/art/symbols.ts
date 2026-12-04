@@ -293,33 +293,45 @@ export function acornSymbol() {
   );
 }
 
-/** A pinecone: rows of shield-shaped scales, offset like a real cone, each lit and shadowed. */
-export function pineconeSymbol() {
-  let scales = '';
-  const rows = 8;
-  for (let i = 0; i < rows; i++) {
-    const y = 50 + i * 15;
-    const half = Math.sin(((i + 1) / (rows + 1)) * Math.PI) * 50 + 6;
-    const n = Math.max(2, Math.round((half * 2) / 22));
-    const w = (half * 2) / n;
-    for (let k = 0; k < n; k++) {
-      const x = 100 - half + (k + 0.5) * w + (i % 2 ? w / 2 - w / 4 : -w / 4);
-      const sw = w * 0.56;
-      // a scale: shadow under it, the shield, its light tip edge
-      scales += `<path d="M${(x - sw).toFixed(1)} ${y + 2} Q${(x - sw).toFixed(1)} ${y + 15} ${x.toFixed(1)} ${y + 21} Q${(x + sw).toFixed(1)} ${y + 15} ${(x + sw).toFixed(1)} ${y + 2} Z" fill="#120804" opacity="0.6" filter="url(#blur1)"/>
-        <path d="M${(x - sw).toFixed(1)} ${y} Q${(x - sw).toFixed(1)} ${y + 12} ${x.toFixed(1)} ${y + 18} Q${(x + sw).toFixed(1)} ${y + 12} ${(x + sw).toFixed(1)} ${y} Q${x.toFixed(1)} ${y - 5} ${(x - sw).toFixed(1)} ${y} Z" fill="url(#scl)"/>
-        <path d="M${(x - sw * 0.7).toFixed(1)} ${y + 9} Q${x.toFixed(1)} ${y + 18} ${(x + sw * 0.7).toFixed(1)} ${y + 9}" stroke="#f0c088" stroke-width="1.4" fill="none" opacity="0.5"/>`;
-    }
+/** A rainbow trout leaping: olive back with dark spots, a pink stripe down its side, a silver belly, wet and gleaming. */
+export function troutSymbol() {
+  const body = 'M44 96 C70 74 110 66 148 72 C166 75 178 86 183 98 C178 110 166 120 148 124 C110 130 70 124 44 104 Z';
+  const r = rand(131);
+  let spots = '';
+  for (let i = 0; i < 34; i++) {
+    const x = 34 + r() * 130, y = 66 + r() * 34;
+    spots += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(1.6 + r() * 1.8).toFixed(1)}" ry="${(1.3 + r() * 1.4).toFixed(1)}" fill="#1a2410" opacity="0.85"/>`;
   }
+  let tailSpots = '';
+  for (let i = 0; i < 10; i++) tailSpots += `<circle cx="${(22 + r() * 22).toFixed(1)}" cy="${(78 + r() * 44).toFixed(1)}" r="${(1.2 + r() * 1.3).toFixed(1)}" fill="#1a2410" opacity="0.8"/>`;
+  const fin = (d: string) => `<path d="${d}" fill="url(#fin)" opacity="0.92"/>`;
   return icon(
-    `${tex('scaleTex', '0.8', 2, 97, 0.25)}
-     <linearGradient id="scl" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#3a220e"/><stop offset="0.55" stop-color="#8a5a2e"/><stop offset="1" stop-color="#c8925a"/></linearGradient>
-     <radialGradient id="core" cx="0.45" cy="0.4"><stop offset="0" stop-color="#4a2e16"/><stop offset="1" stop-color="#140a04"/></radialGradient>`,
-    `<path d="M80 50 L46 22 M86 44 L64 12 M118 46 L152 20 M114 42 L140 10 M100 42 L100 8" stroke="#1e4a28" stroke-width="4" stroke-linecap="round"/>
-     <path d="M80 50 L46 22 M86 44 L64 12 M118 46 L152 20 M114 42 L140 10 M100 42 L100 8" stroke="#5a9a60" stroke-width="1.6" stroke-linecap="round"/>
-     <path d="M100 42 C150 52 158 116 132 164 C120 184 80 184 68 164 C42 116 50 52 100 42 Z" fill="url(#core)"/>
-     <g filter="url(#scaleTex)">${scales}</g>
-     <path d="M140 74 C150 106 146 140 128 164" stroke="#ff9a4a" stroke-width="7" fill="none" opacity="0.2" filter="url(#blur3)"/>`,
+    `${tex('scales', '0.9 0.6', 2, 133, 0.22)}${bevel('wet', 2.5, 3, 0.75, 120, 30)}
+     <linearGradient id="trB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e4424"/><stop offset="0.32" stop-color="#6a7a44"/><stop offset="0.5" stop-color="#b8b08a"/><stop offset="0.68" stop-color="#e4e2d6"/><stop offset="1" stop-color="#f6f6f0"/></linearGradient>
+     <linearGradient id="fin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a8a52"/><stop offset="1" stop-color="#c88a5a"/></linearGradient>
+     <linearGradient id="band" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d86a7a" stop-opacity="0.3"/><stop offset="0.5" stop-color="#e8607a"/><stop offset="1" stop-color="#ff7a86"/></linearGradient>
+     <clipPath id="trC"><path d="${body}"/></clipPath>`,
+    `<g transform="rotate(-18 100 100) translate(100 100) scale(1.14) translate(-104 -100)">
+       ${fin('M100 71 Q104 50 124 54 L132 70 Z')}
+       ${fin('M60 82 Q64 72 74 76 L72 82 Z')}
+       ${fin('M76 121 Q78 136 92 134 L96 124 Z')}
+       ${fin('M104 125 Q108 140 122 138 L122 125 Z')}
+       <g filter="url(#scales)"><path d="M48 100 L18 68 Q30 84 30 100 Q30 116 18 132 Z" fill="url(#fin)"/></g>
+       ${tailSpots}
+       <g filter="url(#wet)"><g filter="url(#scales)"><path d="${body}" fill="url(#trB)"/></g></g>
+       <g clip-path="url(#trC)">
+         <path d="M46 101 C90 98 130 102 176 100" stroke="url(#band)" stroke-width="14" fill="none" opacity="0.85" filter="url(#blur3)"/>
+         ${spots}
+         <ellipse cx="160" cy="106" rx="12" ry="9" fill="#f07a86" opacity="0.55" filter="url(#blur3)"/>
+         <path d="M60 80 C100 68 140 70 170 82" stroke="#fffbe8" stroke-width="5" fill="none" opacity="0.4" filter="url(#blur1)"/>
+       </g>
+       ${fin('M146 110 Q140 126 124 128 Q136 120 138 108 Z')}
+       <path d="M152 78 Q143 100 152 120" stroke="#2a3020" stroke-width="2.2" fill="none" opacity="0.55"/>
+       <circle cx="167" cy="92" r="6.5" fill="#c8a040"/><circle cx="167" cy="92" r="4" fill="#0e0a06"/><circle cx="168.6" cy="90.4" r="1.6" fill="#fff"/>
+       <path d="M183 99 Q176 104 167 104" stroke="#2a2018" stroke-width="2" fill="none" stroke-linecap="round"/>
+       <path d="M150 122 C164 118 176 110 182 100" stroke="#ffa04a" stroke-width="4" fill="none" opacity="0.4" filter="url(#blur1)"/>
+     </g>
+     <ellipse cx="160" cy="40" rx="4" ry="6" fill="#cfe8f0" opacity="0.8"/><ellipse cx="176" cy="58" rx="3" ry="4.5" fill="#cfe8f0" opacity="0.7"/><ellipse cx="146" cy="30" rx="2.5" ry="3.6" fill="#cfe8f0" opacity="0.6"/>`,
   );
 }
 
@@ -431,6 +443,6 @@ export function coinSymbol() {
 
 export const SYMBOL_SVGS = [
   bearSymbol, tentSymbol, canoeSymbol, bootsSymbol,
-  mugSymbol, flashlightSymbol, compassSymbol, acornSymbol, pineconeSymbol,
+  mugSymbol, flashlightSymbol, compassSymbol, acornSymbol, troutSymbol,
   wildSymbol, moonSymbol, mapSymbol, coinSymbol,
 ];

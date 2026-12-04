@@ -6,7 +6,7 @@ import { SYM } from '../src/config/math';
 import { makeRng } from '../src/engine/rng';
 
 /** A 7x7 checkerboard of two symbols: nothing touches its own kind, so there are no clusters. */
-const board = (): Grid => Array.from({ length: COLS }, (_, c) => Array.from({ length: ROWS }, (_, r) => ((c + r) % 2 ? SYM.ACORN : SYM.PINECONE)));
+const board = (): Grid => Array.from({ length: COLS }, (_, c) => Array.from({ length: ROWS }, (_, r) => ((c + r) % 2 ? SYM.ACORN : SYM.TROUT)));
 
 test('checkerboard has no clusters', () => assert.equal(findClusters(board()).length, 0));
 
@@ -29,7 +29,7 @@ test('5 connected horizontally/vertically pay; diagonal does not connect', () =>
 test('bigger clusters pay at least as much; premiums pay more than lows', () => {
   for (const s of SYMBOLS) for (let n = 5; n < 40; n++) assert.ok(clusterPay(s, n + 1) >= clusterPay(s, n));
   assert.equal(clusterPay(SYM.BEAR, 4), 0);
-  assert.ok(clusterPay(SYM.BEAR, 5) > clusterPay(SYM.PINECONE, 5));
+  assert.ok(clusterPay(SYM.BEAR, 5) > clusterPay(SYM.TROUT, 5));
 });
 
 test('tumble: survivors fall, new symbols fill the top, column counts match', () => {

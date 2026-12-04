@@ -6,7 +6,7 @@ import { makeRng } from '../src/engine/rng';
 
 /** A board of filler that never pays: alternating low symbols that break every line by reel 2. */
 const filler = (): Board => [
-  [SYM.PINECONE, SYM.ACORN, SYM.PINECONE],
+  [SYM.TROUT, SYM.ACORN, SYM.TROUT],
   [SYM.COMPASS, SYM.MUG, SYM.COMPASS],
   [SYM.FLASHLIGHT, SYM.BOOTS, SYM.FLASHLIGHT],
   [SYM.CANOE, SYM.TENT, SYM.CANOE],
@@ -38,7 +38,7 @@ test('every paytable entry', () => {
   for (let s = 0; s <= SYM.WILD; s++) for (let n = 3; n <= 5; n++) {
     const b = filler();
     for (let r = 0; r < n; r++) b[r][1] = s;
-    if (n < 5) b[n][1] = s === SYM.ACORN ? SYM.PINECONE : SYM.ACORN;
+    if (n < 5) b[n][1] = s === SYM.ACORN ? SYM.TROUT : SYM.ACORN;
     const w = evalLines(b).find((x) => x.line === 0)!;
     assert.equal(w.pay, PAYTABLE[s][n - 3], `sym ${s} x${n}`);
   }
@@ -49,7 +49,7 @@ test('Wild substitutes, and a Wild-only run pays when higher', () => {
   b[0][1] = SYM.BEAR; b[1][1] = SYM.WILD; b[2][1] = SYM.WILD; b[3][1] = SYM.BEAR; b[4][1] = SYM.ACORN;
   assert.equal(evalLines(b).find((x) => x.line === 0)!.pay, PAYTABLE[SYM.BEAR][1]);
   const c = filler();
-  c[0][1] = SYM.WILD; c[1][1] = SYM.WILD; c[2][1] = SYM.WILD; c[3][1] = SYM.PINECONE; c[4][1] = SYM.ACORN;
+  c[0][1] = SYM.WILD; c[1][1] = SYM.WILD; c[2][1] = SYM.WILD; c[3][1] = SYM.TROUT; c[4][1] = SYM.ACORN;
   const w = evalLines(c).find((x) => x.line === 0)!;
   assert.equal(w.sym, SYM.WILD);
   assert.equal(w.pay, PAYTABLE[SYM.WILD][0]);
@@ -270,7 +270,7 @@ test('Wild Multipliers on a winning line multiply together', () => {
 
 test('a multiplied Wild-only run beats a weaker substitution', () => {
   const b = filler();
-  b[0][1] = SYM.WILD; b[1][1] = SYM.WILD; b[2][1] = SYM.WILD; b[3][1] = SYM.PINECONE; b[4][1] = SYM.ACORN;
+  b[0][1] = SYM.WILD; b[1][1] = SYM.WILD; b[2][1] = SYM.WILD; b[3][1] = SYM.TROUT; b[4][1] = SYM.ACORN;
   const mults = Array.from({ length: 5 }, () => [0, 0, 0]);
   mults[0][1] = 2;
   const w = evalLines(b, mults).find((x) => x.line === 0)!;

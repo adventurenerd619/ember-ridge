@@ -13,14 +13,14 @@
 // ---------- Symbols ----------
 export const SYM = {
   BEAR: 0, TENT: 1, CANOE: 2, BOOTS: 3,
-  MUG: 4, FLASHLIGHT: 5, COMPASS: 6, ACORN: 7, PINECONE: 8,
+  MUG: 4, FLASHLIGHT: 5, COMPASS: 6, ACORN: 7, TROUT: 8,
   WILD: 9, MOON: 10, MAP: 11, COIN: 12,
 } as const;
 export type Sym = number;
 
 export const SYMBOL_NAMES = [
   'Black Bear', 'Tent', 'Canoe', 'Hiking Boots',
-  'Tin Mug', 'Flashlight', 'Compass', 'Acorn', 'Pinecone',
+  'Tin Mug', 'Flashlight', 'Compass', 'Acorn', 'Rainbow Trout',
   'Ranger Hat', 'Full Moon', 'Trail Map', 'Ember Coin',
 ];
 /** Two-letter codes (strip printout, tests). */
@@ -40,7 +40,7 @@ const LINE_PAYS: Record<number, [number, number, number]> = {
   [SYM.FLASHLIGHT]: [15, 32, 110],
   [SYM.COMPASS]: [12, 28, 80],
   [SYM.ACORN]: [10, 22, 70],
-  [SYM.PINECONE]: [8, 16, 56],
+  [SYM.TROUT]: [8, 16, 56],
   [SYM.WILD]: [140, 400, 1400],
 };
 /** The same pays in x TOTAL bet (what the engine uses). */
@@ -70,6 +70,9 @@ export const DENOMINATIONS = [0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1];
 export const DEFAULT_DENOM_INDEX = 0;
 /** Starting (and Reset Balance) wallet in dollars: 10,000 credits at the 1¢ denomination. */
 export const STARTING_BALANCE = 100;
+/** Add Play Money: the quick amounts and the most one add can be, in dollars (as in Sakura Fortune). */
+export const ADD_FUNDS_OPTIONS = [100, 500, 1000];
+export const ADD_FUNDS_MAX = 1000;
 
 // ---------- Reel strips ----------
 /**

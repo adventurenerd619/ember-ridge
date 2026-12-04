@@ -43,7 +43,7 @@ export class Paytable {
       h('h3', {}, 'High symbols'),
       h('div', { class: 'pay-grid' }, ...[SYM.BEAR, SYM.TENT, SYM.CANOE, SYM.BOOTS].map(card)),
       h('h3', {}, 'Low symbols'),
-      h('div', { class: 'pay-grid five' }, ...[SYM.MUG, SYM.FLASHLIGHT, SYM.COMPASS, SYM.ACORN, SYM.PINECONE].map(card)),
+      h('div', { class: 'pay-grid five' }, ...[SYM.MUG, SYM.FLASHLIGHT, SYM.COMPASS, SYM.ACORN, SYM.TROUT].map(card)),
       h('p', { class: 'note' }, `Wins shown for the current bet of ${fmt(bet)}. Every pay is a multiple of the total bet, so the odds are the same at every bet.`),
     );
     // ---- specials
@@ -59,14 +59,14 @@ export class Paytable {
     const jp = (k: keyof typeof JACKPOTS) => h('div', { class: 'jp ' + k.toLowerCase() }, h('div', {}, k), h('b', {}, fmt(JACKPOTS[k] * bet)));
     this.pages[2].replaceChildren(
       h('h3', {}, 'Campfire Hold & Spin'),
-      h('p', {}, `${HOLD_SPIN.triggerCount} or more Ember Coins start it. The coins lock in place, everything else clears, and you get 3 respins. Every new coin locks and resets the respins to 3. When the respins run out (or the grid is full), every coin pays its value.`),
+      h('p', {}, `${HOLD_SPIN.triggerCount} or more Ember Coins start it. The coins lock in place, everything else clears, and you get 3 respins: press SPIN for each one. Every new coin locks and resets the respins to 3. When the respins run out (or the grid is full), every coin pays its value.`),
       h('p', {}, h('b', {}, 'Sasquatch Stomp: '), 'on a respin where no coin lands, the Sasquatch may stomp out of the trees. The ground shakes and 1 to 3 Ember Coins tumble into empty spots, and the respins go back to 3. He can stomp once per feature.'),
       h('div', { class: 'jp-row' }, jp('MINI'), jp('MINOR'), jp('MAJOR'), jp('GRAND')),
       h('p', {}, 'MINI 20×, MINOR 50× and MAJOR 200× land on special coins. Fill all 15 spots to win the GRAND, 1,000× the bet, on top of every coin.'),
       h('h3', {}, 'Trail Map Pick Bonus'),
       h('p', {}, 'Trail Maps on reels 1, 3 and 5 open a hiking map of the ridge with 12 hidden spots. Tap a spot (or press SPIN to pick one for you). Spots hide prizes (2× to 25× the bet), +1 Pick, a ×2 Multiplier for the final total, Bear Spray, and Bears. You start with 3 picks and nothing can end the hike during them. Each +1 Pick adds a pick; the hike ends when your picks run out, or when you meet a Bear without Bear Spray. Bear Spray scares off one Bear. You keep everything you found either way.'),
       h('h3', {}, 'Night-Sky Free Spins'),
-      h('p', {}, '3, 4 or 5 Full Moons award 8, 12 or 15 free spins under a starry sky. On any free spin a Shooting Star can streak across and drop 1 to 3 Wild Multipliers (×2, ×3 or ×5) onto the reels. When several multipliers sit on one winning line they multiply together. 3 more Moons during the feature add +5 spins.'),
+      h('p', {}, '3, 4 or 5 Full Moons award 8, 12 or 15 free spins under a starry sky; press SPIN for each one. On any free spin a Shooting Star can streak across and drop 1 to 3 Wild Multipliers (×2, ×3 or ×5) onto the reels. When several multipliers sit on one winning line they multiply together. 3 more Moons during the feature add +5 spins.'),
     );
     // ---- lines & rules
     const lineSvg = (rows: number[], i: number) => {
@@ -83,6 +83,7 @@ export class Paytable {
         h('li', {}, `The most one spin can win, features included, is ${MAX_WIN_X.toLocaleString()}× the bet.`),
         h('li', {}, 'Autoplay stops on any bonus. Turbo speeds up the reels and animations; it does not change the odds.'),
         h('li', {}, 'Credits or dollars: the denomination sets what one credit is worth. It changes the bet size, never the odds.'),
+        h('li', {}, 'Out of play money? Press + Add on the balance for more (up to $1,000 at a time), or Reset to start again.'),
         h('li', {}, 'Play money only. Nothing in this game has cash value.')),
     );
   }

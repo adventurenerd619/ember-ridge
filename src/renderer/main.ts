@@ -26,7 +26,7 @@ import * as platform from './platform';
 import { GamepadInput, PAD } from './gamepad';
 import { playSpin, STRIPS, FS_STRIPS, countCoins, anticipation, type SpinResult, type ForceOptions } from '../engine/game';
 import { makeGameRng } from '../engine/rng';
-import { BET_CREDITS, DENOMINATIONS, STARTING_BALANCE, SYM, SYMBOL_NAMES, WIN_TIERS, REELS, HOLD_SPIN, JACKPOTS, JACKPOT_TIERS, FREE_SPINS, type JackpotTier } from '../config/math';
+import { BET_CREDITS, DENOMINATIONS, STARTING_BALANCE, ADD_FUNDS_OPTIONS, ADD_FUNDS_MAX, SYM, SYMBOL_NAMES, WIN_TIERS, REELS, HOLD_SPIN, JACKPOTS, JACKPOT_TIERS, FREE_SPINS, type JackpotTier } from '../config/math';
 
 const AUTO_COUNTS = [10, 25, 50, 100];
 
@@ -297,12 +297,18 @@ class Game {
       });
     };
     hd.confirmNo.onclick = () => { this.audio.click(); hd.confirm.close(); };
+    hd.btnAdd.onclick = () => { this.audio.click(); this.closeMenus(); this.openAddFunds(); };
+    hd.addPresets.forEach((b, i) => (b.onclick = () => this.addFunds(ADD_FUNDS_OPTIONS[i])));
+    hd.addInput.oninput = () => this.updateAddHint();
+    hd.addInput.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); this.addCustomFunds(); } };
+    hd.addBtn.onclick = () => this.addCustomFunds();
     document.addEventListener('pointerdown', (e) => {
+      document.body.classList.remove('pad-mode');
       const t = e.target as HTMLElement;
       if (!t.closest('.popmenu') && !t.closest('#hud') && !t.closest('#topbar')) this.closeMenus();
     });
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') { this.closeMenus(); this.paytable.modal.close(); hd.confirm.close(); return; }
+      if (e.key === 'Escape') { this.closeMenus(); this.paytable.modal.close(); hd.confirm.close(); hd.addFunds.close(); return; }
       if (e.ctrlKey && (e.key === 'd' || e.key === 'D')) {
         e.preventDefault();
         if (platform.debugAllowed) hd.debug.classList.toggle('open');
@@ -317,7 +323,65 @@ class Game {
   }
 
   fmtStart() { return fmt(STARTING_BALANCE) + (money.mode === 'credits' ? ' credits' : ''); }
-  anyModalOpen() { return this.paytable.modal.isOpen() || this.hud.confirm.isOpen(); }
+  anyModalOpen() { return this.paytable.modal.isOpen() || this.hud.confirm.isOpen() || this.hud.addFunds.isOpen(); }
+
+  // ======================= Add Play Money =======================
+  private addPad = 0;
+  /** Opens the Add Play Money dialog, its amounts in credits or dollars to match the money toggle. */
+  openAddFunds() {
+    const hd = this.hud, credits = money.mode === 'credits';
+    hd.addPresets.forEach((b, i) => { b.textContent = '+' + fmt(ADD_FUNDS_OPTIONS[i]) + (credits ? ' credits' : ''); });
+    hd.addUnit.textContent = credits ? 'Credits' : '$';
+    hd.addInput.value = '';
+    hd.addInput.placeholder = 'e.g. ' + (credits ? fmt(25) : '25.00');
+    hd.addNote.textContent = `Up to ${fmt(ADD_FUNDS_MAX)}${credits ? ' credits' : ''} per add.`;
+    this.addPad = 0;
+    this.markAddPad();
+    this.updateAddHint();
+    hd.addFunds.open();
+  }
+  /** The amount typed into the dialog, in dollars, or why it can't be added. */
+  parseAddAmount(): number | string {
+    const raw = this.hud.addInput.value.trim().replace(/^\$/, '').replace(/,/g, '');
+    if (!raw) return '';
+    if (money.mode === 'credits') {
+      if (!/^\d+$/.test(raw)) return 'Enter a whole number of credits.';
+      const v = Math.round(Number(raw) * money.denom * 100) / 100;
+      if (v < 0.01) return 'That is less than one cent.';
+      if (v > ADD_FUNDS_MAX) return `The most you can add at once is ${fmt(ADD_FUNDS_MAX)} credits.`;
+      return v;
+    }
+    if (!/^\d+(\.\d{1,2})?$/.test(raw)) return 'Enter an amount like 25 or 12.50.';
+    const v = Number(raw);
+    if (v < 0.01) return 'The smallest amount is $0.01.';
+    if (v > ADD_FUNDS_MAX) return `The most you can add at once is ${fmt(ADD_FUNDS_MAX)}.`;
+    return v;
+  }
+  updateAddHint() {
+    const v = this.parseAddAmount();
+    this.hud.addHint.textContent = typeof v === 'number' ? `Adds ${fmt(v)}${money.mode === 'credits' ? ' credits' : ''}` : v;
+    this.hud.addHint.classList.toggle('ok', typeof v === 'number');
+    this.hud.addBtn.disabled = typeof v !== 'number';
+  }
+  addCustomFunds() {
+    const v = this.parseAddAmount();
+    if (typeof v === 'number') this.addFunds(v);
+  }
+  /** Adds play money (dollars) to the balance and saves. */
+  addFunds(n: number) {
+    if (this.busy) { this.toast('Finish the spin first, then add play money.'); return; }
+    this.save.balance = Math.round((this.save.balance + n) * 1e6) / 1e6;
+    this.shownBalance = this.save.balance;
+    writeSave(this.save, true);
+    this.hud.addFunds.close();
+    this.audio.respinReset();
+    this.refreshAll();
+    const shown = fmt(n) + (money.mode === 'credits' ? ' credits' : '');
+    this.toast(`Added ${shown} of play money.`);
+    this.setMessage(`Added ${shown}. Good luck on the ridge!`);
+  }
+  /** Controller: the highlighted quick amount in the dialog. */
+  markAddPad() { this.hud.addPresets.forEach((b, i) => b.classList.toggle('pad-focus', i === this.addPad)); }
   closeMenus() { for (const m of [this.hud.autoMenu, this.hud.denomMenu, this.hud.soundMenu]) m.classList.remove('open'); }
   /** Sound on / off (the Sound menu's switch, the controller's View button). */
   toggleMute() {
@@ -365,7 +429,14 @@ class Game {
   /** One controller button press (standard layout, see gamepad.ts). */
   onPad(b: number) {
     const hd = this.hud;
+    document.body.classList.add('pad-mode'); // controller highlights show until the mouse or a finger is used
     const rules = this.paytable.modal.isOpen();
+    if (hd.addFunds.isOpen()) {
+      if (b === PAD.LEFT || b === PAD.RIGHT) { this.addPad = (this.addPad + (b === PAD.LEFT ? 2 : 1)) % 3; this.markAddPad(); this.audio.click(); }
+      else if (b === PAD.A) hd.addPresets[this.addPad].click();
+      else if (b === PAD.B) hd.addFunds.close();
+      return;
+    }
     if (hd.confirm.isOpen()) {
       if (b === PAD.A) hd.confirmYes.click();
       else if (b === PAD.B) hd.confirm.close();
@@ -413,6 +484,7 @@ class Game {
   /** Back (controller B or the Android back button): close what is open, stop autoplay, skip ahead, or leave. */
   onBack() {
     const hd = this.hud;
+    if (hd.addFunds.isOpen()) { hd.addFunds.close(); return; }
     if (hd.confirm.isOpen()) { hd.confirm.close(); return; }
     if (this.paytable.modal.isOpen()) { this.paytable.modal.close(); return; }
     if ([hd.autoMenu, hd.denomMenu, hd.soundMenu].some((m) => m.classList.contains('open'))) { this.closeMenus(); return; }
@@ -535,8 +607,9 @@ class Game {
 
   noFunds() {
     this.stopAuto();
-    this.setMessage(`Not enough for this bet. Lower the bet or press Reset to start again with ${this.fmtStart()}.`);
+    this.setMessage('Not enough for this bet. Lower the bet or add free play money.');
     this.toast('Not enough balance for this bet.');
+    if (!this.anyModalOpen()) this.openAddFunds();
   }
 
   async spin() {
@@ -797,7 +870,11 @@ class Game {
 
     let locked = start;
     for (const step of h.respins) {
-      const fast = this.turbo || this.hurry;
+      // the player spins each respin
+      this.setMessage(`Press SPIN to respin · ${locked} coins locked`);
+      await this.waitPress('SPIN');
+      this.hurry = false;
+      const fast = this.turbo;
       this.audio.respinStart();
       this.setMessage(`Respin · ${locked} coins locked`);
       await this.hold.respin(step, fast, () => { this.audio.coinLand(); this.fire.puff(10); }, () => this.audio.respinStop());
@@ -1001,8 +1078,11 @@ class Game {
     let total = 0;
     for (let i = 0; i < f.spins.length; i++) {
       const s = f.spins[i];
-      const fast = this.turbo || this.hurry;
       const shownAwarded = s.retrigger ? s.awarded - FREE_SPINS.retriggerSpins : s.awarded;
+      // the player spins each free spin
+      await this.waitPress('SPIN');
+      this.hurry = false;
+      const fast = this.turbo;
       this.fsView.set(i + 1, shownAwarded, total);
       this.audio.spinStart();
       this.reels.startSpin();

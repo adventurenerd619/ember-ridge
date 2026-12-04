@@ -12,12 +12,12 @@ export const ROWS = 7;
 export const MIN_CLUSTER = 5;
 
 /** The nine paying symbols from the main game (same ids, same art). */
-export const SYMBOLS = [SYM.BEAR, SYM.TENT, SYM.CANOE, SYM.BOOTS, SYM.MUG, SYM.FLASHLIGHT, SYM.COMPASS, SYM.ACORN, SYM.PINECONE];
+export const SYMBOLS = [SYM.BEAR, SYM.TENT, SYM.CANOE, SYM.BOOTS, SYM.MUG, SYM.FLASHLIGHT, SYM.COMPASS, SYM.ACORN, SYM.TROUT];
 
 /** How often each symbol drops in (higher = more common). */
 export const WEIGHTS: Record<number, number> = {
   [SYM.BEAR]: 3, [SYM.TENT]: 4, [SYM.CANOE]: 5, [SYM.BOOTS]: 6,
-  [SYM.MUG]: 15, [SYM.FLASHLIGHT]: 17, [SYM.COMPASS]: 19, [SYM.ACORN]: 21, [SYM.PINECONE]: 23,
+  [SYM.MUG]: 15, [SYM.FLASHLIGHT]: 17, [SYM.COMPASS]: 19, [SYM.ACORN]: 21, [SYM.TROUT]: 23,
 };
 
 /** Cluster size bands: a cluster pays the band its size falls in (the last band is open-ended). */
@@ -32,7 +32,7 @@ export const CLUSTER_PAYS: Record<number, number[]> = {
   [SYM.FLASHLIGHT]: [0.25, 0.4, 0.5, 0.75, 1.25, 2.5, 5, 12],
   [SYM.COMPASS]:    [0.2, 0.3, 0.4, 0.6, 1.0, 2, 4, 10],
   [SYM.ACORN]:      [0.15, 0.25, 0.3, 0.5, 0.8, 1.6, 3, 8],
-  [SYM.PINECONE]:   [0.1, 0.2, 0.25, 0.4, 0.6, 1.2, 2.5, 6],
+  [SYM.TROUT]:   [0.1, 0.2, 0.25, 0.4, 0.6, 1.2, 2.5, 6],
 };
 
 /** One knob for the whole paytable: every cluster pay is multiplied by this (tunes the RTP). */

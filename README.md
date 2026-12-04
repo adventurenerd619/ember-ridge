@@ -65,6 +65,7 @@ All three are built on this Windows PC with the tools Sakura Fortune already use
 | − / + | Bet: 25, 50, 75, 100, 150, 250 or 500 credits |
 | 1¢ chip | Denomination: what one credit is worth (1¢ to $1) |
 | Show $ / Show Credits | Show every amount in credits (default) or dollars |
+| + Add | Add free play money: +$100, +$500 or +$1,000 (shown in credits or dollars to match the toggle) or any amount up to $1,000 at a time. Opens by itself when the balance can't cover the bet |
 | Reset | Reset the balance to 10,000 credits ($100 at 1¢) |
 | AUTO | Autoplay 10 / 25 / 50 / 100 spins; stops on any bonus; press again to stop |
 | TURBO | Faster reels and animations |
@@ -111,7 +112,7 @@ All art, music and sound are generated in code for this project.
 ## Campfire Hold & Spin
 
 - **3 or more Ember Coins** anywhere start it (`HOLD_SPIN.triggerCount`). Press SPIN to begin.
-- The coins lock, the reels clear and the campfire roars. **3 respins**; every new coin resets them to 3.
+- The coins lock, the reels clear and the campfire roars. **3 respins**, each one spun by the player (press SPIN); every new coin resets them to 3.
 - **Sasquatch Stomp:** on a respin where no coin lands, the Sasquatch may stomp (`stompChance` 12%, at most once per feature, `maxStomps`). He rears up, roars and slams the ground: the screen shakes and **1–3 Ember Coins** tumble into empty spots, resetting the respins to 3. It happens in about 43% of features.
 - Each empty spot catches a coin with chance `landChance` + `heatPerCoin` × coins already locked (the fire grows as the grid fills).
 - Coins show 1×–15× the bet, or a **MINI 20×**, **MINOR 50×** or **MAJOR 200×** jackpot. Filling all 15 spots adds the **GRAND 1,000×** on top of every coin.
@@ -133,7 +134,7 @@ Simulation (4M spins): Trail Map returns **13.8%**, triggers **1 in 182**, avera
 
 ## Night-Sky Free Spins
 
-- **3, 4 or 5 Full Moons** award **8, 12 or 15** free spins (`FREE_SPINS.awards`). Press SPIN to start; the free spins then play by themselves (SPIN speeds them up).
+- **3, 4 or 5 Full Moons** award **8, 12 or 15** free spins (`FREE_SPINS.awards`). Press SPIN to start, then press SPIN for each free spin (SPIN while the reels turn slam-stops them).
 - Dusk fades to a starry night with the northern lights and more fireflies; the reel frame darkens and a soft night pad plays, with the odd owl.
 - On any free spin (`starChance`, 40%) a **Shooting Star** streaks over the reels and drops **1–3 Wild Multipliers** (×2, ×3 or ×5) onto random positions (never on a Moon).
 - **Multipliers on the same winning line multiply together** (×3 and ×5 on one line make ×15).
