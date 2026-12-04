@@ -307,9 +307,9 @@ export function troutSymbol() {
   const fin = (d: string) => `<path d="${d}" fill="url(#fin)" opacity="0.92"/>`;
   return icon(
     `${tex('scales', '0.9 0.6', 2, 133, 0.22)}${bevel('wet', 2.5, 3, 0.75, 120, 30)}
-     <linearGradient id="trB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2e4424"/><stop offset="0.32" stop-color="#6a7a44"/><stop offset="0.5" stop-color="#b8b08a"/><stop offset="0.68" stop-color="#e4e2d6"/><stop offset="1" stop-color="#f6f6f0"/></linearGradient>
-     <linearGradient id="fin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a8a52"/><stop offset="1" stop-color="#c88a5a"/></linearGradient>
-     <linearGradient id="band" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d86a7a" stop-opacity="0.3"/><stop offset="0.5" stop-color="#e8607a"/><stop offset="1" stop-color="#ff7a86"/></linearGradient>
+     <linearGradient id="trB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e7a34"/><stop offset="0.3" stop-color="#9ab44a"/><stop offset="0.48" stop-color="#e8d88a"/><stop offset="0.66" stop-color="#fbf8ee"/><stop offset="1" stop-color="#ffffff"/></linearGradient>
+     <linearGradient id="fin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8b050"/><stop offset="1" stop-color="#f0985a"/></linearGradient>
+     <linearGradient id="band" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff4a6a" stop-opacity="0.5"/><stop offset="0.5" stop-color="#ff3e66"/><stop offset="1" stop-color="#ff6a7e"/></linearGradient>
      <clipPath id="trC"><path d="${body}"/></clipPath>`,
     `<g transform="rotate(-18 100 100) translate(100 100) scale(1.14) translate(-104 -100)">
        ${fin('M100 71 Q104 50 124 54 L132 70 Z')}
@@ -318,11 +318,12 @@ export function troutSymbol() {
        ${fin('M104 125 Q108 140 122 138 L122 125 Z')}
        <g filter="url(#scales)"><path d="M48 100 L18 68 Q30 84 30 100 Q30 116 18 132 Z" fill="url(#fin)"/></g>
        ${tailSpots}
+       <path d="${body}" fill="none" stroke="#fff4d0" stroke-width="7" opacity="0.35" filter="url(#blur3)"/>
        <g filter="url(#wet)"><g filter="url(#scales)"><path d="${body}" fill="url(#trB)"/></g></g>
        <g clip-path="url(#trC)">
-         <path d="M46 101 C90 98 130 102 176 100" stroke="url(#band)" stroke-width="14" fill="none" opacity="0.85" filter="url(#blur3)"/>
+         <path d="M46 101 C90 98 130 102 176 100" stroke="url(#band)" stroke-width="17" fill="none" opacity="1" filter="url(#blur3)"/>
          ${spots}
-         <ellipse cx="160" cy="106" rx="12" ry="9" fill="#f07a86" opacity="0.55" filter="url(#blur3)"/>
+         <ellipse cx="160" cy="106" rx="13" ry="10" fill="#ff5a78" opacity="0.75" filter="url(#blur3)"/>
          <path d="M60 80 C100 68 140 70 170 82" stroke="#fffbe8" stroke-width="5" fill="none" opacity="0.4" filter="url(#blur1)"/>
        </g>
        ${fin('M146 110 Q140 126 124 128 Q136 120 138 108 Z')}
