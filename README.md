@@ -1,5 +1,7 @@
 # Ember Ridge 🔥
 
+![Ember Ridge: the campfire, the Sasquatch and the reels on the ridge at dusk](steamos/art/hero.png)
+
 A play-money slot machine set at a campsite on a forest ridge at dusk, for **Windows, SteamOS/Linux and Android**. Third in the family after King Mike and Sakura Fortune, built the same way: **TypeScript + PixiJS 8**, bundled with **esbuild**, packaged with **Electron** (desktop) and **Capacitor** (Android), and playable in any browser.
 
 > **Play money only.** Nothing in this game has cash value.
@@ -38,7 +40,7 @@ npm start          # build and launch in Electron (saves to %APPDATA%\ember-ridg
 | **SteamOS / Steam Deck** | `npm run dist:linux` | `Ember Ridge-1.0.0-linux-x64.tar.gz`: the game plus `install.sh`, the `ember-ridge.sh` launcher, Steam library art and `README-STEAMOS.txt` |
 | **Android** | `npm run android:build` | `Ember Ridge-1.0.0-android.apk` (signed, Android 7.0+); `npm run android:bundle` makes the `.aab` for Google Play |
 
-All three are built on this Windows PC with the tools Sakura Fortune already uses. Electron is pinned to **45.5.0** (the same as Sakura), whose Windows and Linux downloads are already in the local cache, so desktop builds need no internet.
+All three are built on Windows. Electron is pinned to **45.5.0** (the same version as Sakura Fortune); once its Windows and Linux downloads are in electron-builder's cache, desktop builds need no internet.
 
 - **Windows code signing:** the `.exe` files are unsigned unless a certificate is set (`CSC_LINK` and `CSC_KEY_PASSWORD`), so SmartScreen shows an "unknown publisher" warning; `SIGN_REQUIRED=1` makes an unsigned build fail. Same as Sakura Fortune.
 - **SteamOS:** copy the tarball to the Deck, extract it and run `bash install.sh` in Desktop Mode. It installs to `~/Applications/EmberRidge`, adds a menu entry, adds the game to Steam and sets the library art. The launcher starts fullscreen in Game Mode. Saves: `~/.config/ember-ridge/`.
@@ -47,16 +49,14 @@ All three are built on this Windows PC with the tools Sakura Fortune already use
 - **Windows saves:** `%APPDATA%\ember-ridge\ember-save.json` (with `ember-save.bak.json`).
 - The Cluster Edition prototype is never included in these builds.
 
-## Build status
+## Features at a glance
 
-| Phase | Status |
-|---|---|
-| 1. Core reels, paytable, balance | ✅ done |
-| 2. Campfire Hold & Spin | ✅ done |
-| 3. Trail Map pick bonus | ✅ done |
-| 4. Night-Sky Free Spins | ✅ done |
-| 5. Polish and RTP simulation | ✅ done |
-| 6. Cluster Edition prototype | ✅ done |
+- **5×3 reels, 25 lines**, about **96% RTP** with medium volatility, credits or dollars at seven denominations.
+- **Campfire Hold & Spin** with MINI / MINOR / MAJOR / GRAND jackpots and the **Sasquatch Stomp**.
+- **Trail Map** pick bonus and **Night-Sky Free Spins** with Shooting Star Wild Multipliers.
+- **Bonus buy**, **Add Play Money**, the **Camp Log** (stats), **Menu & Settings** with sound levels and reduced motion.
+- An animated, painted **Sasquatch** mascot; five generated acoustic guitar songs, a crackling fire and crickets.
+- Full **controller** support (Steam Deck, Xbox / PlayStation pads, Android), portrait and landscape layouts.
 
 ## Controls
 
@@ -80,19 +80,28 @@ All three are built on this Windows PC with the tools Sakura Fortune already use
 ```
 src/
   config/math.ts        ALL game math: paytable (in line bets), 25 paylines, bets, denominations, reel strip
-                        composition, Ember Coin values, jackpots, win tiers, the max-win cap
-  engine/game.ts        Pure game logic shared by the game, tests and simulator: strips, line evaluation,
-                        coin values, anticipation. Every spin returns a settled result the renderer replays.
+                        composition, Ember Coin values, jackpots, features, bonus-buy prices, win tiers, max win
+  engine/game.ts        Pure game logic shared by the game, tests and simulators: strips, line evaluation,
+                        Hold & Spin, Trail Map, free spins, bonus buy. Every spin returns a settled result
+                        the renderer replays.
   engine/rng.ts         Seeded PRNG (simulator, strips) and crypto RNG (game)
   main/                 Electron main process, preload, save store (atomic writes + backup)
+  cluster/              The separate Cluster Edition prototype (see the end of this file)
   renderer/
-    main.ts             Game controller: spin flow, wallet, autoplay, turbo, sound, win presentation, debug
-    art/svg.ts          All art as code-generated SVG: 13 symbols, carved-wood frame, burned-wood logo,
-                        campfire, dusk scene with string lights
-    scene/              Reels (bounce stop, anticipation), background (campfire, embers, bulbs, fireflies)
-    ui/                 HUD and the paytable / rules screen
+    main.ts             Game controller: spin flow, wallet, features, autoplay, bonus buy, menus,
+                        controller cursor, win presentation, debug
+    art/symbols.ts      The 13 reel symbols as painted SVG icons
+    art/svg.ts          Frame, logo, dusk and night scenes, string lights, particles
+    art/campfire.ts     Campfire, camp tent and the app icon
+    art/sasquatch.ts    The Sasquatch rig parts
+    art/trailMap.ts     The Trail Map, its landmarks and tokens
+    scene/              Reels, background, mascot, Hold & Spin, Trail Map, free spins, celebrations
+    ui/                 HUD, dialogs, the paytable / rules screen and the Camp Log
+    save.ts, stats.ts   The save file and the Camp Log records
+    motion.ts           Reduced motion
     audio.ts            Web Audio synth: crickets, crackling fire, the guitar songs, all effects.
-                        Plucks are brighter when picked harder and get a guitar-body resonance; reel stops sit left to right across
+                        The guitar is a fingerpicked (soft, warm) plucked-string model with a guitar-body
+                        resonance; plucks are a little brighter when picked harder; reel stops sit left to right across
                         the stereo field; the coin rings with inharmonic metal partials; crackles come from
                         the fire's side
     songs.ts            Five acoustic guitar songs that take turns, each played twice (about a minute)
@@ -100,7 +109,8 @@ src/
                         Lakeside (D-Bm-G-A arpeggios), Night Trail (A minor; preferred during Night-Sky
                         Free Spins), Ridge Waltz (3/4) and Old Hiker (boom-chick with bass walk-ups).
                         The debug panel's Next song button skips ahead.
-tests/engine.test.ts
+tests/                  Engine, cluster, bonus buy, stats and song tests (`npm test`)
+scripts/                Build, simulation, icon, Steam art and art-preview scripts
 ```
 
 ## Save
@@ -121,9 +131,11 @@ Wins are settled first: the bet (or a bonus-buy price) is taken, the whole win c
 
 Whole-number prices keep the costs in whole credits; the check passes from 95.5% to 97%. Full report: `sim-buy-report.txt`.
 
-## Credits
+## Credits and license
 
-All art, music and sound are generated in code for this project.
+All art, music and sound are generated in code for this project. Ember Ridge is a play-money game: nothing in it has cash value, and it cannot be used to gamble.
+
+© adventurenerd619. All rights reserved. The source is public to read, but it is not licensed for reuse or redistribution.
 
 ## Campfire Hold & Spin
 
@@ -169,7 +181,7 @@ The mascot is a realistically painted Sasquatch standing at the tree line beside
 ## Look and feel
 
 - **Realistic materials:** wood grain generated from SVG noise (`ui/materials.ts`) on the HUD rail, the trail sign, the top rail and dialogs; dark glass plaques in brass bezels; bevelled buttons with icons; a glowing ember SPIN orb in a brass ring with circling arrows (they spin while the reels do); jackpots on glass with a light sweep; the WIN plaque glows after a win.
-- **Realistic icons** (`art/symbols.ts`): the reel symbols are painted objects that still read as icons: a fur-textured bear, a canvas tent, a cedar canoe, leather boots, an enamel mug, brushed-metal and brass gear, a felt ranger hat with a WILD tag, a cratered moon, scorched parchment and a reeded ember coin. They get noise-based surface texture, specular bevels and soft drop shadows.
+- **Realistic icons** (`art/symbols.ts`): the reel symbols are painted objects that still read as icons: a fur-textured bear, a canvas tent, a cedar canoe, leather boots, an enamel mug, brushed-metal and brass gear, a felt ranger hat with a WILD tag, a leaping rainbow trout, a cratered moon, scorched parchment and a reeded ember coin. They get noise-based surface texture, specular bevels, a warm light edge and a soft shadow, and each reel cell has a soft pool of light behind it, so every symbol stands off the dark reels.
 - **Painted scenes:** the dusk and night backdrops have craggy, hazy mountain layers, needled pines, cloud banks, a lake that mirrors the ridge, and glass bulbs on the string lights. The Trail Map is aged parchment with a torn, scorched edge, paper grain and watercolour washes. Its landmarks and the tokens they reveal are painted to match the reel icons, and the tokens sit in brass rims.
 - **Camp tent** (`campTentSvg` in `art/campfire.ts`): a canvas A-frame with its door flaps tied back, a lantern glowing inside, guy lines and pegs, in both scenes.
 - **Campfire and app icon** (`art/campfire.ts`): a ring of firelit river stones, barked logs charred and glowing where they meet, and a bed of live coals under wispy flame sprites. The app icon is the same painted campfire under a starry sky over the ridge, in a brass bezel like the HUD's. It is rendered through Electron (`scripts/make-icon.cjs`) so the SVG textures and lighting come out exactly as in the game.
